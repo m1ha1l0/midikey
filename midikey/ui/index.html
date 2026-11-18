@@ -21,6 +21,36 @@
       <label class="lb-label">Instrument</label>
       <div class="lb-select-wrap"></div>
     </div>
+    <div class="lb-slider-field" id="volume" data-lb-slider>
+      <div class="lb-slider-field__header">
+        <span class="lb-slider-field__label">Volume</span>
+        <span class="lb-slider-field__value" aria-live="polite">0</span>
+      </div>
+      <div class="lb-slider-track-wrap lb-slider-track-wrap--medium">
+        <div class="lb-slider-track"><div class="lb-slider-track__fill" style="width: 0%"></div></div>
+        <input aria-label="Volume" type="range" class="lb-slider" min="0" max="100" value="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      </div>
+    </div>
+    <div class="lb-slider-field" id="reverb" data-lb-slider>
+      <div class="lb-slider-field__header">
+        <span class="lb-slider-field__label">Reverb</span>
+        <span class="lb-slider-field__value" aria-live="polite">0</span>
+      </div>
+      <div class="lb-slider-track-wrap lb-slider-track-wrap--medium">
+        <div class="lb-slider-track"><div class="lb-slider-track__fill" style="width: 0%"></div></div>
+        <input aria-label="Reverb" type="range" class="lb-slider" min="0" max="100" value="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      </div>
+    </div>
+    <div class="lb-slider-field" id="chorus" data-lb-slider>
+      <div class="lb-slider-field__header">
+        <span class="lb-slider-field__label">Chorus</span>
+        <span class="lb-slider-field__value" aria-live="polite">0</span>
+      </div>
+      <div class="lb-slider-track-wrap lb-slider-track-wrap--medium">
+        <div class="lb-slider-track"><div class="lb-slider-track__fill" style="width: 0%"></div></div>
+        <input aria-label="Chorus" type="range" class="lb-slider" min="0" max="100" value="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      </div>
+    </div>
   </main>
   <script src="gm.js"></script>
   <script src="letbe-ds@1.24.0/js/lb.js"></script>

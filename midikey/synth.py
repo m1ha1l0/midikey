@@ -28,6 +28,10 @@ noteoff = _fn("fluid_synth_noteoff", _I, _P, _I, _I)
 cc = _fn("fluid_synth_cc", _I, _P, _I, _I, _I)
 pitch_bend = _fn("fluid_synth_pitch_bend", _I, _P, _I, _I)
 channel_pressure = _fn("fluid_synth_channel_pressure", _I, _P, _I, _I)
+set_gain = _fn("fluid_synth_set_gain", None, _P, ctypes.c_float)
+reverb_level = _fn("fluid_synth_set_reverb_group_level", _I, _P, _I, _D)
+reverb_roomsize = _fn("fluid_synth_set_reverb_group_roomsize", _I, _P, _I, _D)
+chorus_level = _fn("fluid_synth_set_chorus_group_level", _I, _P, _I, _D)
 delete_driver = _fn("delete_fluid_audio_driver", None, _P)
 delete_synth = _fn("delete_fluid_synth", None, _P)
 delete_settings = _fn("delete_fluid_settings", None, _P)
@@ -71,6 +75,16 @@ class Synth:
         if not self.driver:
             raise RuntimeError("Could not open any audio output")
         self.set_program(0)
+        # Full effect send on our channel; the sliders then set how loud each effect is.
+        cc(self.synth, 0, 91, 127)
+        cc(self.synth, 0, 93, 127)
+        reverb_roomsize(self.synth, -1, 0.7)
+
+    def set_effects(self, reverb, chorus, volume):
+        """All three are 0-100."""
+        reverb_level(self.synth, -1, reverb / 100)
+        chorus_level(self.synth, -1, chorus / 25)  # FluidSynth allows 0-10; 4 is plenty
+        set_gain(self.synth, volume / 100)
 
     def set_program(self, program):
         program_select(self.synth, 0, self.sfid, 0, program)
