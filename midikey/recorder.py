@@ -75,5 +75,7 @@ class Recording:
                     synth.set_program(*value) if isinstance(value, tuple) else synth.set_program(value)
                 elif kind == "effects":
                     synth.set_effects(**value)
+                elif kind == "reset":
+                    synth.reset(value)
         synth.close()
         return path

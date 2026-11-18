@@ -97,6 +97,7 @@ $('record').addEventListener('click', () => {
   setRecording(true);
 });
 
+$('reset').addEventListener('click', () => window.bridge.resetSound());
 $('open-folder').addEventListener('click', () => window.bridge.openFolder());
 
 function onSaved(path) {

@@ -17,8 +17,10 @@ main {
   gap: var(--lb-size-2x);
   min-width: 0;
 }
-.mk-status .lb-badge { flex-shrink: 0; }
+.mk-status .lb-badge,
+.mk-status .lb-btn { flex-shrink: 0; }
 .mk-status__name {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

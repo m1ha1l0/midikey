@@ -51,6 +51,7 @@ event_noteoff = _fn("fluid_event_noteoff", None, _P, _I, _H)
 event_cc = _fn("fluid_event_control_change", None, _P, _I, _H, _I)
 event_bend = _fn("fluid_event_pitch_bend", None, _P, _I, _I)
 event_pressure = _fn("fluid_event_channel_pressure", None, _P, _I, _I)
+all_sounds_off = _fn("fluid_synth_all_sounds_off", _I, _P, _I)
 delete_driver = _fn("delete_fluid_audio_driver", None, _P)
 delete_synth = _fn("delete_fluid_synth", None, _P)
 delete_settings = _fn("delete_fluid_settings", None, _P)
@@ -90,6 +91,9 @@ class Synth:
         self.set_program(0)
         self.transpose = 0
         self.held = {}  # pressed key -> key actually sounding
+        self._setup_channels()
+
+    def _setup_channels(self):
         # Full effect send on every channel (live + loop tracks); the sliders set the level.
         for chan in range(16):
             cc(self.synth, chan, 91, 127)
@@ -105,6 +109,21 @@ class Synth:
                 self.backend = name.decode()
                 return
         raise RuntimeError("Could not open any audio output")
+
+    def reset(self, volume):
+        """Panic: cut every note now, reset controllers, silence reverb/chorus tails
+        (their levels go to 0; the caller restores them a moment later), reopen the output."""
+        self.held.clear()
+        all_sounds_off(self.synth, -1)
+        for chan in range(16):
+            cc(self.synth, chan, 64, 0)    # sustain pedal up
+            cc(self.synth, chan, 121, 0)   # reset controllers: pitch bend, mod wheel...
+        self._setup_channels()
+        self.set_effects(reverb=0, chorus=0, volume=volume)
+        if self.driver:
+            delete_driver(self.driver)
+            self.driver = None
+            self._open_output()
 
     def render(self, frames):
         """Offline only: the next `frames` of 16-bit stereo audio as bytes."""

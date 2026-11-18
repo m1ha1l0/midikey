@@ -61,6 +61,10 @@ class Bridge(QObject):
         self.app.loop_clear(track)
 
     @pyqtSlot()
+    def resetSound(self):
+        self.app.reset_sound()
+
+    @pyqtSlot()
     def openFolder(self):
         QDesktopServices.openUrl(QUrl.fromLocalFile(str(recorder.FOLDER)))
 
@@ -142,6 +146,21 @@ class App:
             self.saved.setValue(name, self.effects[name])
             if self.recording:
                 self.recording.add("effects", dict(self.effects))
+
+    def reset_sound(self):
+        for i, track in enumerate(self.looper.tracks):
+            if track.state == "playing":
+                self.looper.press(i, self.program)  # mute; the loop itself is kept
+        self.synth.reset(self.effects["volume"])
+        if self.recording:
+            self.recording.add("reset", self.effects["volume"])
+        QTimer.singleShot(1000, self.restore_effects)  # reverb/chorus tails have died away
+        self.push_state()
+
+    def restore_effects(self):
+        self.synth.set_effects(**self.effects)
+        if self.recording:
+            self.recording.add("effects", dict(self.effects))
 
     # ── looper ──
     def loop_press(self, track):

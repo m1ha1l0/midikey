@@ -24,6 +24,11 @@ Uninstall with `sudo apt remove midikey`. Your recordings in `~/Music/midikey/` 
   - Each track keeps the instrument it was recorded with.
   - **Mute** and **Unmute** keep the loop in time. The trash button clears a track. Clearing both lets you start with a new length.
 - **Volume, Reverb, Chorus:** take effect right away.
+- **Reset sound** (top right): use it when a note hangs or the sound glitches.
+  - Every sound stops at once and the sustain pedal, pitch bend and mod wheel reset.
+  - Playing loops are muted. Unmute brings them back.
+  - The audio output reconnects.
+  - Reverb and chorus come back after 1 second. Your instrument and sliders stay as they are.
 - **Record:** the button right of Instrument. Press it, play, press **Stop**. The time shows in the button. Loops that are playing are recorded too. The WAV goes to `~/Music/midikey/midikey-YYYY-MM-DD_HH-MM-SS.wav`, and **Open folder** shows it in your file manager.
 - **Remembered between launches:** the instrument and the 3 sliders.
 
@@ -32,6 +37,7 @@ Velocity, the sustain pedal, pitch bend and the mod wheel work on any channel th
 ## Troubleshooting
 
 **No sound**
+- Press **Reset sound** first. It reconnects the audio output.
 - Start midikey from a terminal and read the first line. It should say `Using PipeWire audio driver`. PulseAudio or ALSA also work.
 - Check that **FluidSynth** isn't muted in the system volume mixer, and that the Volume slider isn't at 0.
 - `Could not load the SoundFont` means the sound file is missing. Fix it with `sudo apt install --reinstall fluid-soundfont-gm`.
