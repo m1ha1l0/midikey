@@ -87,7 +87,7 @@ function onSaved(path) {
 // ── Looper ──
 const GM = JSON.parse($('instrument').dataset.lbOptions).map((o) => o.label);
 const LOOP_UI = {
-  empty:     { badge: 'default', text: 'Empty',     button: 'Loop' },
+  empty:     { badge: 'default', text: 'Empty',     button: 'Add loop' },
   recording: { badge: 'danger',  text: 'Recording', button: 'Close loop' },
   playing:   { badge: 'success', text: 'Playing',   button: 'Mute' },
   muted:     { badge: 'warning', text: 'Muted',     button: 'Unmute' },
@@ -103,12 +103,12 @@ function renderLooper(state) {
     $(`loop${i}-label`).textContent = ui.button;
     $(`loop${i}-sound`).textContent = loop.state === 'empty' ? '' : GM[loop.program];
     $(`loop${i}-main`).className = 'lb-btn lb-btn--small ' + (loop.state === 'recording' ? 'lb-btn--danger' : 'lb-btn--secondary');
-    $(`loop${i}-clear`).disabled = loop.state === 'empty';
+    const empty = loop.state === 'empty';
+    $(`loop${i}-clear`).style.visibility = empty ? 'hidden' : '';  // keeps buttons aligned
+    $(`loop${i}`).classList.toggle('mk-loop--empty', empty);
+    $(`loop${i}-icon-add`).hidden = !empty;
+    $(`loop${i}-icon-loop`).hidden = empty;
   });
-  const recording = state.loops.some((l) => l.state === 'recording');
-  $('loop-hint').textContent = !firstTaken
-    ? (recording ? 'Play, then press Close loop' : 'Press Loop, play, press again')
-    : (recording ? 'Recording one full loop' : 'Loop length');
   loopBase = state.loopPos === null ? null : Date.now() - state.loopPos;
 }
 

@@ -10,11 +10,9 @@
 </head>
 <body>
   <main>
-    <div class="lb-card">
-      <div class="lb-card__body mk-status">
-        <span class="lb-badge lb-badge--default" id="badge"><span class="lb-badge__dot"></span><span id="badge-text">No keyboard</span></span>
-        <p class="mk-status__name" id="name">Plug in a USB MIDI keyboard</p>
-      </div>
+    <div class="mk-status">
+      <span class="lb-badge lb-badge--default lb-badge--small" id="badge"><span class="lb-badge__dot"></span><span id="badge-text">No keyboard</span></span>
+      <span class="mk-status__name" id="name">Plug in a USB MIDI keyboard</span>
     </div>
     <!-- Fields sit outside .lb-card: its overflow:hidden clips the open list (DS-WORKAROUND(card-clips-dropdown)) -->
     <div class="mk-record">
@@ -43,43 +41,47 @@
       </div>
       <div class="lb-slider-track-wrap lb-slider-track-wrap--medium">
         <div class="lb-slider-track"><div class="lb-slider-track__fill" style="width: 50%"></div></div>
-        <input aria-label="Transpose in semitones" type="range" class="lb-slider" min="-12" max="12" step="1" value="0" aria-valuemin="-12" aria-valuemax="12" aria-valuenow="0">
+        <input aria-label="Transpose in semitones" type="range" class="lb-slider" min="-48" max="48" step="1" value="0" aria-valuemin="-48" aria-valuemax="48" aria-valuenow="0">
       </div>
     </div>
     <div class="lb-card">
       <div class="lb-card__body mk-looper">
-        <h3 class="lb-card__title">Looper</h3>
-        <div class="mk-loop" id="loop0">
+        <div class="mk-looper__head">
+          <h3 class="lb-card__title">Looper</h3>
+          <div class="lb-progress-wrap mk-looper__bar">
+            <progress class="lb-progress lb-progress--medium" id="loop-pos" value="0" max="1000" aria-label="Loop position"></progress>
+          </div>
+          <span class="mk-looper__time" id="loop-time"></span>
+        </div>
+        <div class="mk-loop mk-loop--empty" id="loop0">
           <div class="mk-loop__info">
             <span class="mk-loop__name">Track 1</span>
             <span class="lb-badge lb-badge--default lb-badge--small" id="loop0-badge">Empty</span>
             <span class="mk-loop__sound" id="loop0-sound"></span>
           </div>
           <button type="button" class="lb-btn lb-btn--secondary lb-btn--small" id="loop0-main">
-            <span class="lb-btn__icon" aria-hidden="true" data-lb-icon="repeat"></span>
-            <span class="lb-btn__label" id="loop0-label">Loop</span>
+            <span class="lb-btn__icon" aria-hidden="true" data-lb-icon="plus" id="loop0-icon-add"></span>
+            <span class="lb-btn__icon" aria-hidden="true" data-lb-icon="repeat" id="loop0-icon-loop" hidden></span>
+            <span class="lb-btn__label" id="loop0-label">Add loop</span>
           </button>
-          <button type="button" class="lb-icon-btn lb-icon-btn--ghost lb-icon-btn--small" id="loop0-clear" aria-label="Clear track 1" disabled>
+          <button type="button" class="lb-icon-btn lb-icon-btn--ghost lb-icon-btn--small" id="loop0-clear" aria-label="Clear track 1" style="visibility: hidden">
             <span data-lb-icon="trash-2" aria-hidden="true"></span>
           </button>
         </div>
-        <div class="mk-loop" id="loop1">
+        <div class="mk-loop mk-loop--empty" id="loop1">
           <div class="mk-loop__info">
             <span class="mk-loop__name">Track 2</span>
             <span class="lb-badge lb-badge--default lb-badge--small" id="loop1-badge">Empty</span>
             <span class="mk-loop__sound" id="loop1-sound"></span>
           </div>
           <button type="button" class="lb-btn lb-btn--secondary lb-btn--small" id="loop1-main">
-            <span class="lb-btn__icon" aria-hidden="true" data-lb-icon="repeat"></span>
-            <span class="lb-btn__label" id="loop1-label">Loop</span>
+            <span class="lb-btn__icon" aria-hidden="true" data-lb-icon="plus" id="loop1-icon-add"></span>
+            <span class="lb-btn__icon" aria-hidden="true" data-lb-icon="repeat" id="loop1-icon-loop" hidden></span>
+            <span class="lb-btn__label" id="loop1-label">Add loop</span>
           </button>
-          <button type="button" class="lb-icon-btn lb-icon-btn--ghost lb-icon-btn--small" id="loop1-clear" aria-label="Clear track 2" disabled>
+          <button type="button" class="lb-icon-btn lb-icon-btn--ghost lb-icon-btn--small" id="loop1-clear" aria-label="Clear track 2" style="visibility: hidden">
             <span data-lb-icon="trash-2" aria-hidden="true"></span>
           </button>
-        </div>
-        <div class="lb-progress-wrap">
-          <div class="lb-progress-label-row"><span class="lb-progress-label" id="loop-hint">Press Loop, play, press again</span><span class="lb-progress-value" id="loop-time"></span></div>
-          <progress class="lb-progress lb-progress--medium" id="loop-pos" value="0" max="1000" aria-label="Loop position"></progress>
         </div>
       </div>
     </div>

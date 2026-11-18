@@ -13,13 +13,14 @@ main {
 }
 .mk-status {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--lb-size-2x);
+  min-width: 0;
 }
 .mk-status__name {
-  margin: 0;
-  font: var(--lb-t-heading-s-font-weight) var(--lb-t-heading-s-font-size)/var(--lb-t-heading-s-line-height) var(--lb-t-heading-s-font-family);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .mk-record {
   display: flex;
@@ -50,6 +51,14 @@ main {
   gap: var(--lb-size-2x);
 }
 .mk-loop__name { font-weight: var(--lb-t-heading-s-font-weight); }
+.mk-loop--empty .mk-loop__info { opacity: var(--lb-opacity-heavy); }
+.mk-looper__head {
+  display: flex;
+  align-items: center;
+  gap: var(--lb-size-3x);
+}
+.mk-looper__bar { flex: 1; }
+.mk-looper__time { font-variant-numeric: tabular-nums; }
 .mk-loop__sound {
   flex-basis: 100%;
   overflow: hidden;

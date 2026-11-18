@@ -17,7 +17,7 @@ Uninstall with `sudo apt remove midikey`. Your recordings in `~/Music/midikey/` 
 
 - **Keyboard:** plug it in at any time. The badge shows **Connected** and the keyboard's name within a second. Unplugging and replugging works without a restart.
 - **Instrument:** pick any of the 128 General MIDI instruments.
-- **Transpose:** shift what you play up to 12 semitones up or down. It starts at 0 on every launch.
+- **Transpose:** shift what you play up to 48 semitones (4 octaves) up or down, enough for very deep and very high sounds. It starts at 0 on every launch.
 - **Looper, 2 tracks:**
   - Press **Loop**, play, press **Close loop**. What you played repeats, and that first loop sets the length.
   - The other track then records one full loop on top, in sync, and closes by itself. You can also press **Close loop** early.

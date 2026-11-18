@@ -38,7 +38,7 @@ class Bridge(QObject):
 
     @pyqtSlot(int)
     def setTranspose(self, semitones):
-        self.app.synth.transpose = max(-12, min(12, semitones))
+        self.app.synth.transpose = max(-48, min(48, semitones))
 
     @pyqtSlot(int)
     def setProgram(self, program):
@@ -80,7 +80,7 @@ class App:
 
         self.view = QWebEngineView()
         self.view.setWindowTitle("midikey")
-        self.view.resize(440, 860)
+        self.view.resize(440, 680)
         s = self.view.settings()
         s.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessFileUrls, True)
         channel = QWebChannel(self.view.page())
