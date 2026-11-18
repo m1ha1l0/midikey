@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=midikey
+GenericName=MIDI Keyboard Player
+Comment=Plug in a USB MIDI keyboard and play
+Exec=midikey
+Icon=midikey
+Terminal=false
+Categories=AudioVideo;Audio;Music;Midi;
+Keywords=midi;keyboard;piano;synth;fluidsynth;record;
+StartupWMClass=midikey

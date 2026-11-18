@@ -1,0 +1,63 @@
+# midikey
+
+Plug in a USB MIDI keyboard, open midikey, play. Sound comes from FluidSynth with the free General MIDI SoundFont. The window uses the letbe-ds design system (v1.24.0, bundled for offline use).
+
+## Install
+
+```sh
+./build-deb.sh
+sudo apt install ./midikey_1.0.0_all.deb
+```
+
+apt pulls in everything midikey needs: PyQt6 with WebEngine, python3-rtmidi, libfluidsynth3 and fluid-soundfont-gm. midikey then appears in the app menu under **Multimedia**, or you can run `midikey` in a terminal.
+
+Uninstall with `sudo apt remove midikey`. Your recordings in `~/Music/midikey/` and your settings in `~/.config/midikey/` stay.
+
+## Use
+
+- **Keyboard:** plug it in at any time. The badge shows **Connected** and the keyboard's name within a second. Unplugging and replugging works without a restart.
+- **Instrument:** pick any of the 128 General MIDI instruments.
+- **Volume, Reverb, Chorus:** take effect right away.
+- **Record:** press it, play, press **Stop**. The WAV goes to `~/Music/midikey/midikey-YYYY-MM-DD_HH-MM-SS.wav`, and **Open folder** shows it in your file manager.
+- **Remembered between launches:** the instrument and the 3 sliders.
+
+Velocity, the sustain pedal, pitch bend and the mod wheel work on any channel the keyboard sends on.
+
+## Troubleshooting
+
+**No sound**
+- Start midikey from a terminal and read the first line. It should say `Using PipeWire audio driver`. PulseAudio or ALSA also work.
+- Check that **FluidSynth** isn't muted in the system volume mixer, and that the Volume slider isn't at 0.
+- `Could not load the SoundFont` means the sound file is missing. Fix it with `sudo apt install --reinstall fluid-soundfont-gm`.
+
+**Keyboard not detected**
+- Run `aconnect -l`. Your keyboard should be listed as a client, for example `'Keystation Mini 32 MK3'`. If it isn't, Linux doesn't see it: try another cable or USB port, and check `dmesg | tail` after plugging it in.
+- Some keyboards have a power switch or a "USB MIDI" mode. Make sure it's on.
+
+**Latency or crackles**
+- The default buffer is 64 frames, about 1.3 ms at 48 kHz. If you hear crackles or dropouts, use a bigger buffer:
+  ```sh
+  MIDIKEY_PERIOD=128 midikey
+  ```
+  Try 256 if 128 still crackles.
+- Close other heavy audio apps. Bluetooth headphones always add delay, so use wired output for playing.
+
+**Harmless terminal messages**
+- `pw_stream_destroy called from wrong context` appears on exit. It comes from FluidSynth 2.3's cleanup and does no harm.
+
+## Develop
+
+```sh
+./run.sh          # run from the source tree
+./build-deb.sh    # build the package
+```
+
+| File | Does |
+|---|---|
+| `midikey/synth.py` | FluidSynth through ctypes (Ubuntu has no Python binding in apt) |
+| `midikey/midi.py` | Keyboard discovery and hot-plug, polled every second |
+| `midikey/recorder.py` | Logs what is played, renders it to a WAV on Stop |
+| `midikey/window.py` | Qt WebEngine window and the bridge the page talks to |
+| `midikey/ui/` | The letbe-ds page (`index.html`, `app.js`, `app.css`, `gm.js`) |
+
+Recording logs what you play and re-renders it with a second synth instead of capturing live audio. This keeps Python off the audio path, so recording adds no latency. Gaps found in letbe-ds go in `letbe-ds-findings.md`.
