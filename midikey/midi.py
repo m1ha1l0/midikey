@@ -22,13 +22,14 @@ class Keyboards:
 
     def scan(self):
         """Returns True when the set of connected keyboards changed."""
-        ports = [p for p in self.probe.get_ports() if not p.startswith(IGNORE)]
+        # Keep each port's real index: open_port() counts every port, ignored ones too.
+        ports = {name: i for i, name in enumerate(self.probe.get_ports()) if not name.startswith(IGNORE)}
         changed = False
         for name in list(self.open):
             if name not in ports:
                 self.open.pop(name).close_port()
                 changed = True
-        for index, name in enumerate(ports):
+        for name, index in ports.items():
             if name not in self.open:
                 port = rtmidi.MidiIn(rtmidi.API_LINUX_ALSA, "midikey")
                 port.ignore_types(sysex=True, timing=True, active_sense=True)
