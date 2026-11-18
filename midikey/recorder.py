@@ -49,7 +49,7 @@ class Recording:
                     out.writeframes(synth.render(n))
                     done += n
                 if kind == "midi":
-                    synth.midi(value)
+                    synth.raw(value)
                 elif kind == "program":
                     synth.set_program(value)
                 elif kind == "effects":

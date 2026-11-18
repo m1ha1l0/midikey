@@ -36,6 +36,10 @@ class Bridge(QObject):
         self.app.set_effect(name, value)
 
     @pyqtSlot(int)
+    def setTranspose(self, semitones):
+        self.app.synth.transpose = max(-12, min(12, semitones))
+
+    @pyqtSlot(int)
     def setProgram(self, program):
         self.app.set_program(program)
 
@@ -66,7 +70,7 @@ class App:
 
         self.view = QWebEngineView()
         self.view.setWindowTitle("midikey")
-        self.view.resize(440, 640)
+        self.view.resize(440, 700)
         s = self.view.settings()
         s.setAttribute(QWebEngineSettings.WebAttribute.LocalContentCanAccessFileUrls, True)
         channel = QWebChannel(self.view.page())
@@ -79,12 +83,12 @@ class App:
         self.poll()
 
     def state(self):
-        return {"keyboards": self.keyboards.names(), "program": self.program, **self.effects}
+        return {"keyboards": self.keyboards.names(), "program": self.program, **self.effects, "transpose": self.synth.transpose}
 
     def on_midi(self, msg):  # runs on the MIDI thread
-        self.synth.midi(msg)
-        if self.recording:
-            self.recording.add("midi", msg)
+        sounded = self.synth.play(msg)
+        if sounded and self.recording:
+            self.recording.add("midi", sounded)
 
     def set_program(self, program):
         self.program = max(0, min(127, program))

@@ -9,6 +9,7 @@ function render(state) {
   $('badge-text').textContent = on ? 'Connected' : 'No keyboard';
   $('name').textContent = on ? names.join(', ') : 'Plug in a USB MIDI keyboard';
   $('instrument')._lbSelect?.setValue(String(state.program));
+  if ($('transpose')._lbSlider && $('transpose')._lbSlider.value !== state.transpose) $('transpose')._lbSlider.value = state.transpose;
   for (const key of EFFECTS) {
     const slider = $(key)._lbSlider;
     if (slider && slider.value !== state[key]) slider.value = state[key];
@@ -23,6 +24,7 @@ new QWebChannel(qt.webChannelTransport, (channel) => {
   bridge.state((json) => render(JSON.parse(json)));
   $('instrument').addEventListener('lb-select-change', () =>
     bridge.setProgram(Number($('instrument')._lbSelect.getValue())));
+  $('transpose').addEventListener('lb-slider-change', (e) => bridge.setTranspose(Math.round(e.detail.value)));
   for (const key of EFFECTS) {
     $(key).addEventListener('lb-slider-change', (e) => bridge.setEffect(key, Math.round(e.detail.value)));
   }

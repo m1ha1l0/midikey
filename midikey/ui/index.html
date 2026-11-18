@@ -36,6 +36,16 @@
       <label class="lb-label">Instrument</label>
       <div class="lb-select-wrap"></div>
     </div>
+    <div class="lb-slider-field" id="transpose" data-lb-slider>
+      <div class="lb-slider-field__header">
+        <span class="lb-slider-field__label">Transpose</span>
+        <span class="lb-slider-field__value" aria-live="polite">0</span>
+      </div>
+      <div class="lb-slider-track-wrap lb-slider-track-wrap--medium">
+        <div class="lb-slider-track"><div class="lb-slider-track__fill" style="width: 50%"></div></div>
+        <input aria-label="Transpose in semitones" type="range" class="lb-slider" min="-12" max="12" step="1" value="0" aria-valuemin="-12" aria-valuemax="12" aria-valuenow="0">
+      </div>
+    </div>
     <div class="lb-slider-field" id="volume" data-lb-slider>
       <div class="lb-slider-field__header">
         <span class="lb-slider-field__label">Volume</span>

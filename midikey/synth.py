@@ -70,9 +70,12 @@ class Synth:
         if realtime:
             self._open_output()
         self.set_program(0)
-        # Full effect send on our channel; the sliders then set how loud each effect is.
-        cc(self.synth, 0, 91, 127)
-        cc(self.synth, 0, 93, 127)
+        self.transpose = 0
+        self.held = {}  # pressed key -> key actually sounding
+        # Full effect send on every channel (live + loop tracks); the sliders set the level.
+        for chan in range(16):
+            cc(self.synth, chan, 91, 127)
+            cc(self.synth, chan, 93, 127)
         reverb_roomsize(self.synth, -1, 0.7)
 
     def _open_output(self):
@@ -97,27 +100,48 @@ class Synth:
         chorus_level(self.synth, -1, chorus / 25)  # FluidSynth allows 0-10; 4 is plenty
         set_gain(self.synth, volume / 100)
 
-    def set_program(self, program):
-        program_select(self.synth, 0, self.sfid, 0, program)
+    def set_program(self, program, chan=0):
+        program_select(self.synth, chan, self.sfid, 0, program)
 
-    def midi(self, msg):
-        """Play one raw MIDI message. The keyboard's own channel is ignored."""
+    def play(self, msg):
+        """Live input: move to channel 0, apply transpose, play it.
+
+        Returns the message as it was actually sounded (for loops and recording),
+        or None if it was ignored.
+        """
         if not msg:
-            return
+            return None
         kind = msg[0] & 0xF0
-        if kind == 0x90 and len(msg) > 2:
-            if msg[2]:
-                noteon(self.synth, 0, msg[1], msg[2])
+        if kind in (0x80, 0x90) and len(msg) > 2:
+            key = msg[1]
+            if kind == 0x90 and msg[2]:
+                # Remember the sounding key so the release matches even if transpose changes meanwhile.
+                self.held[key] = sound = max(0, min(127, key + self.transpose))
             else:
-                noteoff(self.synth, 0, msg[1])
-        elif kind == 0x80 and len(msg) > 1:
-            noteoff(self.synth, 0, msg[1])
-        elif kind == 0xB0 and len(msg) > 2:  # sustain (64), mod wheel, etc.
-            cc(self.synth, 0, msg[1], msg[2])
-        elif kind == 0xE0 and len(msg) > 2:
-            pitch_bend(self.synth, 0, msg[1] | (msg[2] << 7))
+                sound = self.held.pop(key, max(0, min(127, key + self.transpose)))
+            out = [kind, sound, msg[2]]
+        elif kind in (0xB0, 0xE0) and len(msg) > 2:
+            out = [kind, msg[1], msg[2]]
         elif kind == 0xD0 and len(msg) > 1:
-            channel_pressure(self.synth, 0, msg[1])
+            out = [kind, msg[1]]
+        else:
+            return None
+        self.raw(out)
+        return out
+
+    def raw(self, msg):
+        """Play a message exactly as given, on its own channel."""
+        kind, chan = msg[0] & 0xF0, msg[0] & 0x0F
+        if kind == 0x90 and msg[2]:
+            noteon(self.synth, chan, msg[1], msg[2])
+        elif kind in (0x80, 0x90):
+            noteoff(self.synth, chan, msg[1])
+        elif kind == 0xB0:
+            cc(self.synth, chan, msg[1], msg[2])
+        elif kind == 0xE0:
+            pitch_bend(self.synth, chan, msg[1] | (msg[2] << 7))
+        elif kind == 0xD0:
+            channel_pressure(self.synth, chan, msg[1])
 
     def close(self):
         if self.driver:
