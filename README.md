@@ -21,12 +21,12 @@ Uninstall with `sudo apt remove midikey`. Your recordings in `~/Music/midikey/` 
 - **Looper, 2 tracks:**
   - Press **Loop**, play, press **Close loop**. What you played repeats, and that first loop sets the length.
   - The other track then records one full loop on top, in sync, and closes by itself. You can also press **Close loop** early.
-  - Each track keeps the instrument it was recorded with.
+  - Each track keeps the sound it was recorded with: instrument, transpose, volume, reverb and chorus as they were when you pressed **Add loop**. Moving the sliders afterwards only changes what you play live and the next loop.
   - **Mute** and **Unmute** keep the loop in time. The trash button clears a track. Clearing both lets you start with a new length.
 - **Volume, Reverb, Chorus:** take effect right away.
 - **Reset sound** (top right): use it when a note hangs or the sound glitches.
   - Every sound stops at once and the sustain pedal, pitch bend and mod wheel reset.
-  - Playing loops are muted. Unmute brings them back.
+  - Both loop tracks are cleared.
   - The audio output reconnects.
   - Reverb and chorus come back after 1 second. Your instrument and sliders stay as they are.
 - **Record:** the button right of Instrument. Press it, play, press **Stop**. The time shows in the button. Loops that are playing are recorded too. The WAV goes to `~/Music/midikey/midikey-YYYY-MM-DD_HH-MM-SS.wav`, and **Open folder** shows it in your file manager.
@@ -70,6 +70,8 @@ Velocity, the sustain pedal, pitch bend and the mod wheel work on any channel th
 | `midikey/midi.py` | Keyboard discovery and hot-plug, polled every second |
 | `midikey/recorder.py` | Logs what is played, renders it to a WAV on Stop |
 | `midikey/looper.py` | 2-track looper, played by FluidSynth's sequencer on channels 1 and 2 |
+
+Live playing is MIDI channel 0 and the loops are channels 1 and 2. Each has its own effects group (`synth.effects-groups = 3`) and its own channel volume (CC7), so a loop keeps the settings it was recorded with.
 | `midikey/window.py` | Qt WebEngine window and the bridge the page talks to |
 | `midikey/ui/` | The letbe-ds page (`index.html`, `app.js`, `app.css`, `gm.js`) |
 

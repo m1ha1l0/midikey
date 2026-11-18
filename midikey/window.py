@@ -121,7 +121,7 @@ class App:
 
     def record(self):
         if not self.recording:
-            self.recording = recorder.Recording(self.program, self.effects, self.looper.playing_programs())
+            self.recording = recorder.Recording(self.program, self.effects, self.looper.playing_settings())
             for at, msg in self.looper.upcoming():  # loop notes already on their way
                 self.recording.add("midi", msg, at=at)
 
@@ -148,23 +148,23 @@ class App:
                 self.recording.add("effects", dict(self.effects))
 
     def reset_sound(self):
-        for i, track in enumerate(self.looper.tracks):
-            if track.state == "playing":
-                self.looper.press(i, self.program)  # mute; the loop itself is kept
-        self.synth.reset(self.effects["volume"])
+        """Back to a clean start: loops cleared, every sound cut, audio output reopened."""
+        for i in range(len(self.looper.tracks)):
+            self.looper.clear(i)
+        self.synth.reset()
         if self.recording:
-            self.recording.add("reset", self.effects["volume"])
+            self.recording.add("reset", None)
         QTimer.singleShot(1000, self.restore_effects)  # reverb/chorus tails have died away
         self.push_state()
 
     def restore_effects(self):
-        self.synth.set_effects(**self.effects)
+        self.synth.fx_units(True)
         if self.recording:
-            self.recording.add("effects", dict(self.effects))
+            self.recording.add("fx_on", None)
 
     # ── looper ──
     def loop_press(self, track):
-        self.looper.press(track, self.program)
+        self.looper.press(track, self.program, self.effects)
         self.push_state()
 
     def loop_clear(self, track):

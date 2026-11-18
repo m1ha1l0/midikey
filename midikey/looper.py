@@ -24,6 +24,7 @@ class Track:
         self.chan = chan
         self.state = "empty"  # empty | recording | playing | muted
         self.program = 0
+        self.effects = {}     # volume/reverb/chorus frozen when recording started
         self.events = []      # (offset_ms, msg) inside one loop
         self.source = None    # sequencer client id, to cancel this track's events
         self.next_cycle = 0
@@ -79,12 +80,13 @@ class Looper:
                     t.pedal = msg[2] >= 64
 
     # ── buttons ──
-    def press(self, i, program):
+    def press(self, i, program, effects):
         t = self.tracks[i]
         if t.state == "empty":
             with self.lock:
                 t.events, t.held, t.pedal = [], set(), False
                 t.program = program
+                t.effects = dict(effects)
                 t.start = fs.seq_tick(self.seq)
                 t.state = "recording"
         elif t.state == "recording":
@@ -123,7 +125,10 @@ class Looper:
             t.events.sort(key=lambda e: e[0])
             t.state = "playing"
         self.synth.set_program(t.program, t.chan)
-        self.log(time.monotonic(), ("program", (t.program, t.chan)))
+        self.synth.set_effects(**t.effects, chan=t.chan)
+        now = time.monotonic()
+        self.log(now, ("program", (t.program, t.chan)))
+        self.log(now, ("effects", (t.effects, t.chan)))
         t.next_cycle = 0 if first else self.cycle(tick)
         self.schedule()
 
@@ -201,8 +206,9 @@ class Looper:
             "loopPos": self.phase(now) if self.length else (now - rec.start if rec else None),
         }
 
-    def playing_programs(self):
-        return {t.chan: t.program for t in self.tracks if t.state in ("playing", "muted")}
+    def playing_settings(self):
+        """{channel: (program, effects)} of loops that exist, for a recording that starts now."""
+        return {t.chan: (t.program, t.effects) for t in self.tracks if t.state in ("playing", "muted")}
 
     def upcoming(self):
         """Already-scheduled events, as (mono_time, msg), for a recording that starts now."""

@@ -1,5 +1,6 @@
 """Thin ctypes wrapper around libfluidsynth (Ubuntu ships no Python binding)."""
 import ctypes
+import math
 import ctypes.util
 import os
 
@@ -59,6 +60,7 @@ delete_settings = _fn("delete_fluid_settings", None, _P)
 # Lower = more responsive, but too low crackles. 64 frames @ 48 kHz ≈ 1.3 ms per period.
 PERIOD_SIZE = int(os.environ.get("MIDIKEY_PERIOD", "64"))
 PERIODS = 2
+FX_GROUPS = 3  # channel n uses effects group n % 3
 RATE = 48000
 
 
@@ -78,6 +80,9 @@ class Synth:
     def __init__(self, realtime=True):
         self.settings = new_settings()
         set_num(self.settings, b"synth.sample-rate", float(RATE))
+        # 3 reverb/chorus units: channel 0 (live), 1 and 2 (loops) each get their own,
+        # so a loop keeps the effect levels it was recorded with.
+        set_int(self.settings, b"synth.effects-groups", FX_GROUPS)
         set_int(self.settings, b"audio.period-size", PERIOD_SIZE)
         set_int(self.settings, b"audio.periods", PERIODS)
         set_str(self.settings, b"audio.pipewire.media-role", b"Music")
@@ -94,11 +99,21 @@ class Synth:
         self._setup_channels()
 
     def _setup_channels(self):
-        # Full effect send on every channel (live + loop tracks); the sliders set the level.
+        # Full effect send on every channel; each group's level is the slider.
+        set_gain(self.synth, 1.0)  # loudness is per channel (CC7), see set_effects
         for chan in range(16):
             cc(self.synth, chan, 91, 127)
             cc(self.synth, chan, 93, 127)
         reverb_roomsize(self.synth, -1, 0.7)
+        self.fx = {}      # group -> (reverb, chorus) levels, for fx_units(True)
+        self.volumes = {}  # channel -> CC7 value, restored after a reset
+
+    def fx_units(self, on):
+        """All reverb/chorus units silent (tails die instantly) or back to their levels."""
+        for group in range(FX_GROUPS):
+            r, c = self.fx.get(group, (0, 0)) if on else (0, 0)
+            reverb_level(self.synth, group, r / 100)
+            chorus_level(self.synth, group, c / 25)  # FluidSynth allows 0-10; 4 is plenty
 
     def _open_output(self):
         _pipewire_init()
@@ -110,16 +125,20 @@ class Synth:
                 return
         raise RuntimeError("Could not open any audio output")
 
-    def reset(self, volume):
+    def reset(self):
         """Panic: cut every note now, reset controllers, silence reverb/chorus tails
-        (their levels go to 0; the caller restores them a moment later), reopen the output."""
+        (units off; the caller turns them back on a moment later), reopen the output.
+        Channel volumes are kept."""
         self.held.clear()
         all_sounds_off(self.synth, -1)
         for chan in range(16):
             cc(self.synth, chan, 64, 0)    # sustain pedal up
             cc(self.synth, chan, 121, 0)   # reset controllers: pitch bend, mod wheel...
-        self._setup_channels()
-        self.set_effects(reverb=0, chorus=0, volume=volume)
+            cc(self.synth, chan, 91, 127)  # ...but keep full effect sends
+            cc(self.synth, chan, 93, 127)
+        for chan, volume in self.volumes.items():
+            cc(self.synth, chan, 7, volume)
+        self.fx_units(False)
         if self.driver:
             delete_driver(self.driver)
             self.driver = None
@@ -131,11 +150,15 @@ class Synth:
         write_s16(self.synth, frames, buf, 0, 2, buf, 1, 2)
         return bytes(buf)
 
-    def set_effects(self, reverb, chorus, volume):
-        """All three are 0-100."""
-        reverb_level(self.synth, -1, reverb / 100)
-        chorus_level(self.synth, -1, chorus / 25)  # FluidSynth allows 0-10; 4 is plenty
-        set_gain(self.synth, volume / 100)
+    def set_effects(self, reverb, chorus, volume, chan=0):
+        """All three 0-100, for one channel (0 = live playing, 1-2 = loops)."""
+        self.fx[chan % FX_GROUPS] = (reverb, chorus)
+        reverb_level(self.synth, chan % FX_GROUPS, reverb / 100)
+        chorus_level(self.synth, chan % FX_GROUPS, chorus / 25)
+        # Channel volume: loudness follows (cc/127)^2, so sqrt keeps the slider linear.
+        # 100 is the General MIDI default channel volume (what the old master gain used).
+        self.volumes[chan] = round(100 * math.sqrt(volume / 100))
+        cc(self.synth, chan, 7, self.volumes[chan])
 
     def set_program(self, program, chan=0):
         program_select(self.synth, chan, self.sfid, 0, program)

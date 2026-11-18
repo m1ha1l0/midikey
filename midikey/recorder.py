@@ -16,10 +16,10 @@ CHUNK = 4096
 
 
 class Recording:
-    def __init__(self, program, effects, loop_programs=None):
+    def __init__(self, program, effects, loop_settings=None):
         self.start = time.monotonic()
         self.program = program
-        self.loop_programs = dict(loop_programs or {})  # channel -> program of playing loops
+        self.loop_settings = dict(loop_settings or {})  # channel -> (program, effects) of loops
         self.effects = dict(effects)
         self.events = []  # (seconds, kind, value); kind is "midi", "program" or "effects"
         self.stopped = None
@@ -49,9 +49,10 @@ class Recording:
 
         synth = Synth(realtime=False)
         synth.set_program(self.program)
-        for chan, program in self.loop_programs.items():
-            synth.set_program(program, chan)
         synth.set_effects(**self.effects)
+        for chan, (program, effects) in self.loop_settings.items():
+            synth.set_program(program, chan)
+            synth.set_effects(**effects, chan=chan)
         done = 0  # frames written so far
         with wave.open(str(path), "wb") as out:
             out.setnchannels(2)
@@ -73,9 +74,11 @@ class Recording:
                     synth.raw(value)
                 elif kind == "program":  # int (live) or (program, channel) for a loop
                     synth.set_program(*value) if isinstance(value, tuple) else synth.set_program(value)
-                elif kind == "effects":
-                    synth.set_effects(**value)
+                elif kind == "effects":  # dict (live) or (dict, channel) for a loop
+                    synth.set_effects(**value[0], chan=value[1]) if isinstance(value, tuple) else synth.set_effects(**value)
                 elif kind == "reset":
-                    synth.reset(value)
+                    synth.reset()
+                elif kind == "fx_on":
+                    synth.fx_units(True)
         synth.close()
         return path
