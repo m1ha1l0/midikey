@@ -16,12 +16,18 @@
     </div>
     <!-- Fields sit outside .lb-card: its overflow:hidden clips the open list (DS-WORKAROUND(card-clips-dropdown)) -->
     <div class="mk-record">
+      <div class="lb-dropdown-field mk-record__instrument" id="instrument">
+        <label class="lb-dropdown-field__label" for="instrument-input">Instrument</label>
+        <div class="lb-dropdown-wrap">
+          <input class="lb-dropdown lb-dropdown--medium" id="instrument-input" placeholder="Search instruments…" autocomplete="off">
+          <span class="lb-dropdown-wrap__chevron" data-lb-icon="chevron-down" style="width: 1.5rem; height: 1.5rem;"></span>
+        </div>
+      </div>
       <button type="button" class="lb-btn lb-btn--primary lb-btn--medium" id="record">
         <span class="lb-btn__icon" aria-hidden="true" data-lb-icon="circle-dot" id="icon-record"></span>
         <span class="lb-btn__icon" aria-hidden="true" data-lb-icon="circle-stop" id="icon-stop" hidden></span>
         <span class="lb-btn__label" id="record-label">Record</span>
       </button>
-      <span class="mk-record__time" id="record-time" aria-live="off"></span>
     </div>
     <div class="lb-banner lb-banner--success lb-banner--m" role="status" id="saved" hidden>
       <span class="lb-banner__icon" data-lb-icon="circle-check-filled" aria-hidden="true" style="width: 1.5rem; height: 1.5rem;"></span>
@@ -30,9 +36,6 @@
         <button type="button" class="lb-btn lb-btn--secondary lb-btn--small" id="open-folder">Open folder</button>
       </div>
     </div>
-    <div class="lb-select-field" id="instrument" data-lb-select data-lb-value="0">
-      <label class="lb-label">Instrument</label>
-      <div class="lb-select-wrap"></div>
     </div>
     <div class="lb-slider-field" id="transpose" data-lb-slider>
       <div class="lb-slider-field__header">

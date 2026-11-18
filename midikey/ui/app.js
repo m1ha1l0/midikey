@@ -1,6 +1,33 @@
 // Talks to Python through Qt WebChannel (window.bridge).
 const $ = (id) => document.getElementById(id);
 const EFFECTS = ['volume', 'reverb', 'chorus'];
+const GM = window.GM_NAMES;
+
+// ── Instrument: searchable, alphabetical ──
+// Typing filters by word starts: "pi" -> Piano, Piccolo, Pizzicato Strings; "ac gu" -> Acoustic Guitar.
+const startsWords = (label, q) => {
+  const words = label.toLowerCase().split(/[\s()+-]+/).filter(Boolean);
+  return q.trim().split(/\s+/).every((part) => words.some((w) => w.startsWith(part)));
+};
+const instrumentInput = $('instrument-input');
+let currentProgram = 0;
+const instrument = new LB.Dropdown($('instrument'), {
+  filterFn: (option, q) => !q || startsWords(option.label, q),
+  onChange: (value) => {
+    if (value !== '') {
+      currentProgram = Number(value);
+      window.bridge?.setProgram(currentProgram);
+    }
+  },
+});
+instrument.setOptions(GM.map((label, i) => ({ value: String(i), label }))
+  .sort((a, b) => a.label.localeCompare(b.label)));
+// Click to search: select the name so typing replaces it.
+instrumentInput.addEventListener('focus', () => instrumentInput.select());
+// Leaving with half-typed text puts the current instrument back.
+instrumentInput.addEventListener('blur', () => setTimeout(() => {
+  if (document.activeElement !== instrumentInput) instrument.setValue(GM[currentProgram]);
+}, 150));
 
 let lastState = null;
 
@@ -9,10 +36,11 @@ function render(state) {
   renderLooper(state);
   const names = state.keyboards;
   const on = names.length > 0;
-  $('badge').className = 'lb-badge ' + (on ? 'lb-badge--success' : 'lb-badge--default');
+  $('badge').className = 'lb-badge lb-badge--small ' + (on ? 'lb-badge--success' : 'lb-badge--default');
   $('badge-text').textContent = on ? 'Connected' : 'No keyboard';
   $('name').textContent = on ? names.join(', ') : 'Plug in a USB MIDI keyboard';
-  $('instrument')._lbSelect?.setValue(String(state.program));
+  currentProgram = state.program;
+  if (document.activeElement !== instrumentInput) instrument.setValue(GM[state.program]);
   if ($('transpose')._lbSlider && $('transpose')._lbSlider.value !== state.transpose) $('transpose')._lbSlider.value = state.transpose;
   for (const key of EFFECTS) {
     const slider = $(key)._lbSlider;
@@ -26,8 +54,6 @@ new QWebChannel(qt.webChannelTransport, (channel) => {
   bridge.saved.connect(onSaved);
   bridge.stateChanged.connect((json) => render(JSON.parse(json)));
   bridge.state((json) => render(JSON.parse(json)));
-  $('instrument').addEventListener('lb-select-change', () =>
-    bridge.setProgram(Number($('instrument')._lbSelect.getValue())));
   $('transpose').addEventListener('lb-slider-change', (e) => bridge.setTranspose(Math.round(e.detail.value)));
   for (const key of EFFECTS) {
     $(key).addEventListener('lb-slider-change', (e) => bridge.setEffect(key, Math.round(e.detail.value)));
@@ -48,11 +74,11 @@ function setRecording(on) {
   $('record-label').textContent = on ? 'Stop' : 'Record';
   $('icon-record').hidden = on;
   $('icon-stop').hidden = !on;
-  $('record-time').textContent = on ? '0:00' : '';
   clearInterval(ticker);
   if (on) {
     started = Date.now();
-    ticker = setInterval(() => { $('record-time').textContent = clock((Date.now() - started) / 1000); }, 250);
+    $('record-label').textContent = 'Stop 0:00';
+    ticker = setInterval(() => { $('record-label').textContent = 'Stop ' + clock((Date.now() - started) / 1000); }, 250);
   }
 }
 
@@ -65,7 +91,6 @@ $('record').addEventListener('click', () => {
     window.bridge.stop();
     $('record').disabled = true;
     $('record-label').textContent = 'Saving…';
-    $('record-time').textContent = '';
     clearInterval(ticker);
     return;
   }
@@ -85,7 +110,6 @@ function onSaved(path) {
 }
 
 // ── Looper ──
-const GM = JSON.parse($('instrument').dataset.lbOptions).map((o) => o.label);
 const LOOP_UI = {
   empty:     { badge: 'default', text: 'Empty',     button: 'Add loop' },
   recording: { badge: 'danger',  text: 'Recording', button: 'Close loop' },

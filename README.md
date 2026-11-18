@@ -16,7 +16,7 @@ Uninstall with `sudo apt remove midikey`. Your recordings in `~/Music/midikey/` 
 ## Use
 
 - **Keyboard:** plug it in at any time. The badge shows **Connected** and the keyboard's name within a second. Unplugging and replugging works without a restart.
-- **Instrument:** pick any of the 128 General MIDI instruments.
+- **Instrument:** the 128 General MIDI instruments, in alphabetical order. Click the field and type to search: "pi" finds every instrument with a word starting with "pi", and "ac gu" finds the acoustic guitars. Pick with the arrow keys and Enter, or click.
 - **Transpose:** shift what you play up to 48 semitones (4 octaves) up or down, enough for very deep and very high sounds. It starts at 0 on every launch.
 - **Looper, 2 tracks:**
   - Press **Loop**, play, press **Close loop**. What you played repeats, and that first loop sets the length.
@@ -24,7 +24,7 @@ Uninstall with `sudo apt remove midikey`. Your recordings in `~/Music/midikey/` 
   - Each track keeps the instrument it was recorded with.
   - **Mute** and **Unmute** keep the loop in time. The trash button clears a track. Clearing both lets you start with a new length.
 - **Volume, Reverb, Chorus:** take effect right away.
-- **Record:** press it, play, press **Stop**. Loops that are playing are recorded too. The WAV goes to `~/Music/midikey/midikey-YYYY-MM-DD_HH-MM-SS.wav`, and **Open folder** shows it in your file manager.
+- **Record:** the button right of Instrument. Press it, play, press **Stop**. The time shows in the button. Loops that are playing are recorded too. The WAV goes to `~/Music/midikey/midikey-YYYY-MM-DD_HH-MM-SS.wav`, and **Open folder** shows it in your file manager.
 - **Remembered between launches:** the instrument and the 3 sliders.
 
 Velocity, the sustain pedal, pitch bend and the mod wheel work on any channel the keyboard sends on.
