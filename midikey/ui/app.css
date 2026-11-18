@@ -1,0 +1,23 @@
+/* midikey layout only. Every value is a letbe-ds token. */
+body {
+  margin: 0;
+  padding: var(--lb-size-6x);
+  background: var(--lb-bg-default);
+  color: var(--lb-fg-default);
+  font-family: var(--lb-t-body-m-font-family);
+}
+main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lb-size-4x);
+}
+.mk-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--lb-size-2x);
+}
+.mk-status__name {
+  margin: 0;
+  font: var(--lb-t-heading-s-font-weight) var(--lb-t-heading-s-font-size)/var(--lb-t-heading-s-line-height) var(--lb-t-heading-s-font-family);
+}
