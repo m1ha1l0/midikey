@@ -18,6 +18,7 @@ function render(state) {
 new QWebChannel(qt.webChannelTransport, (channel) => {
   const bridge = channel.objects.bridge;
   window.bridge = bridge;
+  bridge.saved.connect(onSaved);
   bridge.stateChanged.connect((json) => render(JSON.parse(json)));
   bridge.state((json) => render(JSON.parse(json)));
   $('instrument').addEventListener('lb-select-change', () =>
@@ -26,3 +27,53 @@ new QWebChannel(qt.webChannelTransport, (channel) => {
     $(key).addEventListener('lb-slider-change', (e) => bridge.setEffect(key, Math.round(e.detail.value)));
   }
 });
+
+// ── Recording ──
+let started = 0;
+let ticker = null;
+
+function clock(seconds) {
+  const s = Math.floor(seconds);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function setRecording(on) {
+  $('record').className = 'lb-btn lb-btn--medium ' + (on ? 'lb-btn--danger' : 'lb-btn--primary');
+  $('record-label').textContent = on ? 'Stop' : 'Record';
+  $('icon-record').hidden = on;
+  $('icon-stop').hidden = !on;
+  $('record-time').textContent = on ? '0:00' : '';
+  clearInterval(ticker);
+  if (on) {
+    started = Date.now();
+    ticker = setInterval(() => { $('record-time').textContent = clock((Date.now() - started) / 1000); }, 250);
+  }
+}
+
+$('record').addEventListener('click', () => {
+  const on = $('record-label').textContent === 'Record';
+  if (on) {
+    $('saved').hidden = true;
+    window.bridge.record();
+  } else {
+    window.bridge.stop();
+    $('record').disabled = true;
+    $('record-label').textContent = 'Saving…';
+    $('record-time').textContent = '';
+    clearInterval(ticker);
+    return;
+  }
+  setRecording(true);
+});
+
+$('open-folder').addEventListener('click', () => window.bridge.openFolder());
+
+function onSaved(path) {
+  $('record').disabled = false;
+  setRecording(false);
+  $('saved').className = 'lb-banner lb-banner--m ' + (path ? 'lb-banner--success' : 'lb-banner--danger');
+  $('saved').querySelector('.lb-banner__title').textContent = path ? 'Saved' : 'Not saved';
+  $('saved-path').textContent = path ? path.split('/').pop() : 'Check the terminal for the reason.';
+  $('open-folder').hidden = !path;
+  $('saved').hidden = false;
+}

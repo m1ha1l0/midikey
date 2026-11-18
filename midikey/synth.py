@@ -32,6 +32,7 @@ set_gain = _fn("fluid_synth_set_gain", None, _P, ctypes.c_float)
 reverb_level = _fn("fluid_synth_set_reverb_group_level", _I, _P, _I, _D)
 reverb_roomsize = _fn("fluid_synth_set_reverb_group_roomsize", _I, _P, _I, _D)
 chorus_level = _fn("fluid_synth_set_chorus_group_level", _I, _P, _I, _D)
+write_s16 = _fn("fluid_synth_write_s16", _I, _P, _I, _P, _I, _I, _P, _I, _I)
 delete_driver = _fn("delete_fluid_audio_driver", None, _P)
 delete_synth = _fn("delete_fluid_synth", None, _P)
 delete_settings = _fn("delete_fluid_settings", None, _P)
@@ -39,6 +40,7 @@ delete_settings = _fn("delete_fluid_settings", None, _P)
 # Lower = more responsive, but too low crackles. 64 frames @ 48 kHz ≈ 1.3 ms per period.
 PERIOD_SIZE = int(os.environ.get("MIDIKEY_PERIOD", "64"))
 PERIODS = 2
+RATE = 48000
 
 
 def _pipewire_init():
@@ -54,9 +56,9 @@ def _pipewire_init():
 class Synth:
     """One FluidSynth instance playing everything on channel 0."""
 
-    def __init__(self):
+    def __init__(self, realtime=True):
         self.settings = new_settings()
-        set_num(self.settings, b"synth.sample-rate", 48000.0)
+        set_num(self.settings, b"synth.sample-rate", float(RATE))
         set_int(self.settings, b"audio.period-size", PERIOD_SIZE)
         set_int(self.settings, b"audio.periods", PERIODS)
         set_str(self.settings, b"audio.pipewire.media-role", b"Music")
@@ -65,20 +67,29 @@ class Synth:
         if self.sfid < 0:
             raise RuntimeError(f"Could not load the SoundFont {SOUNDFONT}")
         self.driver = None
+        if realtime:
+            self._open_output()
+        self.set_program(0)
+        # Full effect send on our channel; the sliders then set how loud each effect is.
+        cc(self.synth, 0, 91, 127)
+        cc(self.synth, 0, 93, 127)
+        reverb_roomsize(self.synth, -1, 0.7)
+
+    def _open_output(self):
         _pipewire_init()
         for name in (b"pipewire", b"pulseaudio", b"alsa"):  # first one that opens wins
             set_str(self.settings, b"audio.driver", name)
             self.driver = new_driver(self.settings, self.synth)
             if self.driver:
                 self.backend = name.decode()
-                break
-        if not self.driver:
-            raise RuntimeError("Could not open any audio output")
-        self.set_program(0)
-        # Full effect send on our channel; the sliders then set how loud each effect is.
-        cc(self.synth, 0, 91, 127)
-        cc(self.synth, 0, 93, 127)
-        reverb_roomsize(self.synth, -1, 0.7)
+                return
+        raise RuntimeError("Could not open any audio output")
+
+    def render(self, frames):
+        """Offline only: the next `frames` of 16-bit stereo audio as bytes."""
+        buf = (ctypes.c_int16 * (2 * frames))()
+        write_s16(self.synth, frames, buf, 0, 2, buf, 1, 2)
+        return bytes(buf)
 
     def set_effects(self, reverb, chorus, volume):
         """All three are 0-100."""

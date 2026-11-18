@@ -21,3 +21,13 @@ main {
   margin: 0;
   font: var(--lb-t-heading-s-font-weight) var(--lb-t-heading-s-font-size)/var(--lb-t-heading-s-line-height) var(--lb-t-heading-s-font-family);
 }
+.mk-record {
+  display: flex;
+  align-items: center;
+  gap: var(--lb-size-4x);
+}
+.mk-record__time {
+  font: var(--lb-t-heading-s-font-weight) var(--lb-t-heading-s-font-size)/var(--lb-t-heading-s-line-height) var(--lb-t-heading-s-font-family);
+  font-variant-numeric: tabular-nums;
+}
+[hidden] { display: none !important; }
