@@ -7,6 +7,7 @@ function render(state) {
   $('badge').className = 'lb-badge ' + (on ? 'lb-badge--success' : 'lb-badge--default');
   $('badge-text').textContent = on ? 'Connected' : 'No keyboard';
   $('name').textContent = on ? names.join(', ') : 'Plug in a USB MIDI keyboard';
+  $('instrument')._lbSelect?.setValue(String(state.program));
 }
 
 new QWebChannel(qt.webChannelTransport, (channel) => {
@@ -14,4 +15,6 @@ new QWebChannel(qt.webChannelTransport, (channel) => {
   window.bridge = bridge;
   bridge.stateChanged.connect((json) => render(JSON.parse(json)));
   bridge.state((json) => render(JSON.parse(json)));
+  $('instrument').addEventListener('lb-select-change', () =>
+    bridge.setProgram(Number($('instrument')._lbSelect.getValue())));
 });

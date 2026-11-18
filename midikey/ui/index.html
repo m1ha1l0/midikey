@@ -16,7 +16,13 @@
         <p class="mk-status__name" id="name">Plug in a USB MIDI keyboard</p>
       </div>
     </div>
+    <!-- Fields sit outside .lb-card: its overflow:hidden clips the open list (DS-WORKAROUND(card-clips-dropdown)) -->
+    <div class="lb-select-field" id="instrument" data-lb-select data-lb-value="0">
+      <label class="lb-label">Instrument</label>
+      <div class="lb-select-wrap"></div>
+    </div>
   </main>
+  <script src="gm.js"></script>
   <script src="letbe-ds@1.24.0/js/lb.js"></script>
   <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
   <script src="app.js"></script>
