@@ -2,7 +2,7 @@
 # Build midikey_<version>_all.deb in this folder. Usage: ./build-deb.sh
 set -eu
 cd "$(dirname "$0")"
-VERSION=1.1.0
+VERSION=1.1.1
 ROOT=build/midikey_${VERSION}_all
 rm -rf build && mkdir -p "$ROOT/DEBIAN"
 

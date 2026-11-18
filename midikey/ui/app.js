@@ -71,7 +71,7 @@ function clock(seconds) {
 
 function setRecording(on) {
   $('record').className = 'lb-btn lb-btn--medium ' + (on ? 'lb-btn--danger' : 'lb-btn--primary');
-  $('record-label').textContent = on ? 'Stop' : 'Record';
+  $('record-label').textContent = on ? 'Stop' : 'Rec';
   $('icon-record').hidden = on;
   $('icon-stop').hidden = !on;
   clearInterval(ticker);
@@ -83,7 +83,7 @@ function setRecording(on) {
 }
 
 $('record').addEventListener('click', () => {
-  const on = $('record-label').textContent === 'Record';
+  const on = $('record-label').textContent === 'Rec';
   if (on) {
     $('saved').hidden = true;
     window.bridge.record();
