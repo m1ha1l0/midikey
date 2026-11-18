@@ -16,33 +16,54 @@ CHUNK = 4096
 
 
 class Recording:
-    def __init__(self, program, effects):
+    def __init__(self, program, effects, loop_programs=None):
         self.start = time.monotonic()
         self.program = program
+        self.loop_programs = dict(loop_programs or {})  # channel -> program of playing loops
         self.effects = dict(effects)
         self.events = []  # (seconds, kind, value); kind is "midi", "program" or "effects"
+        self.stopped = None
 
-    def add(self, kind, value):
-        self.events.append((time.monotonic() - self.start, kind, value))
+    def add(self, kind, value, at=None):
+        """`at` is a time.monotonic() value; loops log events ahead of time."""
+        self.events.append(((time.monotonic() if at is None else at) - self.start, kind, value))
+
+    def cancel(self, at, chan):
+        """A loop was muted: forget its events scheduled after `at`."""
+        after = at - self.start
+        self.events = [e for e in self.events
+                       if not (e[1] == "midi" and e[0] > after and e[2][0] & 0x0F == chan)]
 
     def elapsed(self):
-        return time.monotonic() - self.start
+        return (self.stopped or time.monotonic()) - self.start
+
+    def stop(self):
+        self.stopped = time.monotonic()
 
     def save(self):
         """Render and write the WAV. Returns its path. Slow-ish: run off the UI thread."""
-        length = self.elapsed() + TAIL
+        end = self.elapsed()
+        length = end + TAIL
         FOLDER.mkdir(parents=True, exist_ok=True)
         path = FOLDER / f"midikey-{datetime.now():%Y-%m-%d_%H-%M-%S}.wav"
 
         synth = Synth(realtime=False)
         synth.set_program(self.program)
+        for chan, program in self.loop_programs.items():
+            synth.set_program(program, chan)
         synth.set_effects(**self.effects)
         done = 0  # frames written so far
         with wave.open(str(path), "wb") as out:
             out.setnchannels(2)
             out.setsampwidth(2)
             out.setframerate(RATE)
-            for at, kind, value in self.events + [(length, None, None)]:
+            # Loop events are logged ahead of time: keep only what happened before Stop,
+            # then release the loop channels there.
+            events = sorted((e for e in self.events if e[0] <= end), key=lambda e: e[0])
+            for chan in (1, 2):
+                events += [(end, "midi", [0xB0 | chan, 64, 0]), (end, "midi", [0xB0 | chan, 123, 0])]
+            for at, kind, value in events + [(length, None, None)]:
+                at = max(0.0, at)
                 target = int(at * RATE)
                 while done < target:
                     n = min(CHUNK, target - done)
@@ -50,8 +71,8 @@ class Recording:
                     done += n
                 if kind == "midi":
                     synth.raw(value)
-                elif kind == "program":
-                    synth.set_program(value)
+                elif kind == "program":  # int (live) or (program, channel) for a loop
+                    synth.set_program(*value) if isinstance(value, tuple) else synth.set_program(value)
                 elif kind == "effects":
                     synth.set_effects(**value)
         synth.close()

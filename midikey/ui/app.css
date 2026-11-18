@@ -31,3 +31,28 @@ main {
   font-variant-numeric: tabular-nums;
 }
 [hidden] { display: none !important; }
+.mk-looper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lb-size-3x);
+}
+.mk-loop {
+  display: flex;
+  align-items: center;
+  gap: var(--lb-size-2x);
+}
+.mk-loop__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--lb-size-2x);
+}
+.mk-loop__name { font-weight: var(--lb-t-heading-s-font-weight); }
+.mk-loop__sound {
+  flex-basis: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

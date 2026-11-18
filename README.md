@@ -6,7 +6,7 @@ Plug in a USB MIDI keyboard, open midikey, play. Sound comes from FluidSynth wit
 
 ```sh
 ./build-deb.sh
-sudo apt install ./midikey_1.0.0_all.deb
+sudo apt install ./midikey_1.1.0_all.deb
 ```
 
 apt pulls in everything midikey needs: PyQt6 with WebEngine, python3-rtmidi, libfluidsynth3 and fluid-soundfont-gm. midikey then appears in the app menu under **Multimedia**, or you can run `midikey` in a terminal.
@@ -17,8 +17,14 @@ Uninstall with `sudo apt remove midikey`. Your recordings in `~/Music/midikey/` 
 
 - **Keyboard:** plug it in at any time. The badge shows **Connected** and the keyboard's name within a second. Unplugging and replugging works without a restart.
 - **Instrument:** pick any of the 128 General MIDI instruments.
+- **Transpose:** shift what you play up to 12 semitones up or down. It starts at 0 on every launch.
+- **Looper, 2 tracks:**
+  - Press **Loop**, play, press **Close loop**. What you played repeats, and that first loop sets the length.
+  - The other track then records one full loop on top, in sync, and closes by itself. You can also press **Close loop** early.
+  - Each track keeps the instrument it was recorded with.
+  - **Mute** and **Unmute** keep the loop in time. The trash button clears a track. Clearing both lets you start with a new length.
 - **Volume, Reverb, Chorus:** take effect right away.
-- **Record:** press it, play, press **Stop**. The WAV goes to `~/Music/midikey/midikey-YYYY-MM-DD_HH-MM-SS.wav`, and **Open folder** shows it in your file manager.
+- **Record:** press it, play, press **Stop**. Loops that are playing are recorded too. The WAV goes to `~/Music/midikey/midikey-YYYY-MM-DD_HH-MM-SS.wav`, and **Open folder** shows it in your file manager.
 - **Remembered between launches:** the instrument and the 3 sliders.
 
 Velocity, the sustain pedal, pitch bend and the mod wheel work on any channel the keyboard sends on.
@@ -57,6 +63,7 @@ Velocity, the sustain pedal, pitch bend and the mod wheel work on any channel th
 | `midikey/synth.py` | FluidSynth through ctypes (Ubuntu has no Python binding in apt) |
 | `midikey/midi.py` | Keyboard discovery and hot-plug, polled every second |
 | `midikey/recorder.py` | Logs what is played, renders it to a WAV on Stop |
+| `midikey/looper.py` | 2-track looper, played by FluidSynth's sequencer on channels 1 and 2 |
 | `midikey/window.py` | Qt WebEngine window and the bridge the page talks to |
 | `midikey/ui/` | The letbe-ds page (`index.html`, `app.js`, `app.css`, `gm.js`) |
 
