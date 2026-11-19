@@ -13,22 +13,6 @@ apt pulls in everything midikey needs: PyQt6 with WebEngine, python3-rtmidi, lib
 
 Uninstall with `sudo apt remove midikey`. Your recordings in `~/Music/midikey/` and your settings in `~/.config/midikey/` stay.
 
-### Without internet
-
-```sh
-./build-offline.sh      # needs internet once, on this computer
-```
-
-This makes `midikey-<version>-offline.tar`, about 210 MB. It contains midikey and the 63 packages a fresh Ubuntu 24.04 desktop is missing for it, all taken from Ubuntu's own archive. On the other computer:
-
-```sh
-tar -xf midikey-1.1.1-offline.tar
-cd midikey-1.1.1-offline
-./install.sh
-```
-
-The installer works without internet. It adds only what that computer is missing and never removes anything. If midikey needs it, it updates a few base libraries to Ubuntu's own newer versions, the same as a normal `apt upgrade`. The build checks all of this against the official 24.04 desktop package list before it finishes.
-
 Stock Ubuntu 24.04 has an older Qt web engine (6.4) than TUXEDO OS, so the dropdown shadow and the keyboard-focus ring don't draw there. Everything else looks and works the same.
 
 ## Use
