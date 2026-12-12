@@ -78,3 +78,7 @@ Live playing is MIDI channel 0 and the loops are channels 1 and 2. Each has its 
 | `midikey/ui/` | The letbe-ds page (`index.html`, `app.js`, `app.css`, `gm.js`) |
 
 Recording logs what you play and re-renders it with a second synth instead of capturing live audio. This keeps Python off the audio path, so recording adds no latency. Gaps found in letbe-ds go in `letbe-ds-findings.md`.
+
+## License
+
+MIT, see `LICENSE`. The bundled letbe-ds (`midikey/ui/letbe-ds@1.24.0/`) is also MIT and keeps its own `LICENSE`. The General MIDI sound comes from Ubuntu's `fluid-soundfont-gm` package and is not part of this repository.
