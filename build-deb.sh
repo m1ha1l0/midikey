@@ -15,6 +15,7 @@ install -Dm755 packaging/midikey.sh      "$ROOT/usr/bin/midikey"
 install -Dm644 packaging/midikey.desktop "$ROOT/usr/share/applications/midikey.desktop"
 install -Dm644 packaging/midikey.svg     "$ROOT/usr/share/icons/hicolor/scalable/apps/midikey.svg"
 install -Dm644 README.md                 "$ROOT/usr/share/doc/midikey/README.md"
+install -Dm644 LICENSE                   "$ROOT/usr/share/doc/midikey/copyright"
 
 cat > "$ROOT/DEBIAN/control" <<CONTROL
 Package: midikey
