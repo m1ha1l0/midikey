@@ -1,5 +1,7 @@
 # letbe-ds findings (midikey)
 
+> **Frozen on 2026-12-15.** This log is kept as history. New letbe-ds findings for this project are tracked outside this repo.
+
 Gaps found while consuming letbe-ds v1.24.0. For handover to a letbe-ds session.
 
 ## card-clips-dropdown — 2026-11-18
