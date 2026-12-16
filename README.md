@@ -33,13 +33,13 @@
 
 For **Ubuntu 24.04** and systems based on it, like Kubuntu, TUXEDO OS and Linux Mint 22.
 
-1. Download `midikey_1.1.1_all.deb` from the [latest release](https://github.com/m1ha1l0/midikey/releases/latest), or in a terminal:
+1. Download `midikey_1.1.2_all.deb` from the [latest release](https://github.com/m1ha1l0/midikey/releases/latest), or in a terminal:
    ```sh
-   wget https://github.com/m1ha1l0/midikey/releases/download/v1.1.1/midikey_1.1.1_all.deb
+   wget https://github.com/m1ha1l0/midikey/releases/download/v1.1.2/midikey_1.1.2_all.deb
    ```
 2. Install it from the folder you downloaded it to:
    ```sh
-   sudo apt install ./midikey_1.1.1_all.deb
+   sudo apt install ./midikey_1.1.2_all.deb
    ```
    apt downloads what midikey needs (PyQt6 with WebEngine, python3-rtmidi, FluidSynth and the General MIDI sounds), so the computer needs internet during the install.
 3. Open midikey from the app menu under **Multimedia**, or run `midikey` in a terminal.
