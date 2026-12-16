@@ -330,6 +330,9 @@
   --lb-border-accent: var(--lb-violet-600);
   --lb-border-accent-2: var(--lb-violet-600);
   --lb-border-accent-3: var(--lb-violet-600);
+  --lb-border-accent-muted: var(--lb-violet-300);
+  --lb-border-accent-2-muted: var(--lb-violet-300);
+  --lb-border-accent-3-muted: var(--lb-violet-300);
   --lb-border-disabled: var(--lb-neutral-200);
   --lb-border-success: var(--lb-green-500);
   --lb-border-danger: var(--lb-red-500);
@@ -760,6 +763,9 @@
   --lb-border-accent: var(--lb-violet-400);
   --lb-border-accent-2: var(--lb-violet-400);
   --lb-border-accent-3: var(--lb-violet-400);
+  --lb-border-accent-muted: var(--lb-violet-700);
+  --lb-border-accent-2-muted: var(--lb-violet-700);
+  --lb-border-accent-3-muted: var(--lb-violet-700);
   --lb-border-disabled: var(--lb-neutral-700);
   --lb-border-success: var(--lb-green-500);
   --lb-border-danger: var(--lb-red-500);
@@ -976,6 +982,9 @@
     --lb-border-accent: var(--lb-violet-400);
     --lb-border-accent-2: var(--lb-violet-400);
     --lb-border-accent-3: var(--lb-violet-400);
+    --lb-border-accent-muted: var(--lb-violet-700);
+    --lb-border-accent-2-muted: var(--lb-violet-700);
+    --lb-border-accent-3-muted: var(--lb-violet-700);
     --lb-border-disabled: var(--lb-neutral-700);
     --lb-border-success: var(--lb-green-500);
     --lb-border-danger: var(--lb-red-500);

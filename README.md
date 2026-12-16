@@ -115,8 +115,8 @@ Python 3 and PyQt6, with every dependency from Ubuntu's own packages and nothing
 
 - **Channels:** live playing is MIDI channel 0 and the loops are channels 1 and 2. Each has its own effects group (`synth.effects-groups = 3`) and its own channel volume (CC7), so a loop keeps the settings it was recorded with.
 - **Recording** logs what you play and renders it again with a second synth, instead of capturing live audio. This keeps Python off the audio path, so recording adds no latency.
-- **Interface:** built with the [letbe-ds](https://github.com/m1ha1l0/letbe-ds) design system, v1.24.0, bundled in `midikey/ui/` so the app works offline. Gaps found in letbe-ds are logged in `letbe-ds-findings.md`.
+- **Interface:** built with the [letbe-ds](https://github.com/m1ha1l0/letbe-ds) design system, v1.28.1, bundled in `midikey/ui/` so the app works offline. Gaps found in letbe-ds are logged in `letbe-ds-findings.md`.
 
 ## License
 
-[MIT](LICENSE). The bundled letbe-ds (`midikey/ui/letbe-ds@1.24.0/`) is also MIT and keeps its own `LICENSE`. The General MIDI sounds come from Ubuntu's `fluid-soundfont-gm` package and are not part of this repository.
+[MIT](LICENSE). The bundled letbe-ds (`midikey/ui/letbe-ds@1.28.1/`) is also MIT and keeps its own `LICENSE`. The General MIDI sounds come from Ubuntu's `fluid-soundfont-gm` package and are not part of this repository.

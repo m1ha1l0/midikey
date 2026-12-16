@@ -118,8 +118,8 @@
    ═══════════════════════════════════════════════════════════ */
 .lb-description-list { display: grid; row-gap: var(--lb-size-4x); margin: 0; }
 .lb-description-list > div { display: grid; row-gap: var(--lb-size-1x); }
-.lb-description-list__term { margin: 0; font-family: var(--lb-t-label-m-font-family); font-size: var(--lb-t-label-m-font-size); font-weight: var(--lb-t-label-m-font-weight); line-height: var(--lb-t-label-m-line-height); letter-spacing: var(--lb-t-label-m-letter-spacing); color: var(--lb-fg-muted); }
-.lb-description-list__details { margin: 0; font-family: var(--lb-t-body-m-font-family); font-size: var(--lb-t-body-m-font-size); font-weight: var(--lb-t-body-m-font-weight); line-height: var(--lb-t-body-m-line-height); color: var(--lb-fg-default); }
+.lb-description-list__term { margin: 0; overflow-wrap: anywhere; font-family: var(--lb-t-label-m-font-family); font-size: var(--lb-t-label-m-font-size); font-weight: var(--lb-t-label-m-font-weight); line-height: var(--lb-t-label-m-line-height); letter-spacing: var(--lb-t-label-m-letter-spacing); color: var(--lb-fg-muted); }
+.lb-description-list__details { margin: 0; overflow-wrap: anywhere; font-family: var(--lb-t-body-m-font-family); font-size: var(--lb-t-body-m-font-size); font-weight: var(--lb-t-body-m-font-weight); line-height: var(--lb-t-body-m-line-height); color: var(--lb-fg-default); }
 /* Default: a term sits tight above its values, the next term a row-gap away. */
 .lb-description-list:not(.lb-description-list--inline):not(.lb-description-list--grid) > .lb-description-list__details { margin-top: calc(-1 * var(--lb-size-3x)); }
 .lb-description-list--inline { grid-template-columns: var(--lb-description-list-term, minmax(8rem, max-content)) 1fr; /* design-intent: term column floor */ column-gap: var(--lb-size-6x); row-gap: var(--lb-size-3x); align-items: baseline; }
@@ -504,8 +504,8 @@ svg[stroke-width] { stroke-width: var(--lb-stroke-icon); }
 
 /* Secondary — outlined action */
 .lb-btn--secondary { background-color: var(--lb-action-bg-secondary-default); border-color: var(--lb-action-border-secondary-default); color: var(--lb-action-fg-secondary-default); }
-.lb-btn--secondary:hover:not(:disabled):not([aria-disabled="true"])   { background-color: var(--lb-action-bg-secondary-hover);   color: var(--lb-action-fg-secondary-hover); }
-.lb-btn--secondary:active:not(:disabled):not([aria-disabled="true"])  { background-color: var(--lb-action-bg-secondary-pressed); color: var(--lb-action-fg-secondary-pressed); }
+.lb-btn--secondary:hover:not(:disabled):not([aria-disabled="true"])   { background-color: var(--lb-action-bg-secondary-hover);   border-color: var(--lb-action-border-secondary-hover);   color: var(--lb-action-fg-secondary-hover); }
+.lb-btn--secondary:active:not(:disabled):not([aria-disabled="true"])  { background-color: var(--lb-action-bg-secondary-pressed); border-color: var(--lb-action-border-secondary-pressed); color: var(--lb-action-fg-secondary-pressed); }
 
 /* Accent-2 / Accent-3 — second/third-signal filled actions. Pre-provisioned
    slots: DORMANT by default (their L2 families mirror accent), so these
@@ -566,11 +566,17 @@ svg[stroke-width] { stroke-width: var(--lb-stroke-icon); }
 .lb-icon-btn--large  { width: var(--lb-size-12x); height: var(--lb-size-12x); }
 .lb-icon-btn--medium { width: 2.5rem; height: 2.5rem; }
 .lb-icon-btn--small  { width: 2rem;   height: 2rem; }
+/* Extra small — 24px box, 16px icon, for a remove or clear control
+   inside a chip or a field. 24px is the WCAG 2.2 minimum target. */
+.lb-icon-btn--xs     { width: var(--lb-size-6x); height: var(--lb-size-6x); }
 /* Icon sizing — applies whether the consumer uses the .lb-icon-btn__icon
    wrapper or puts [data-lb-icon] directly inside .lb-icon-btn. Medium
    icons are 24px (1.5rem), small icons 16px (1rem), large 32px. */
+/* flex: none keeps the icon at its size when the box is tighter than
+   icon + the browser's button padding (xs: 24px box, 16px icon). It
+   matches [data-lb-icon] and the bare svg rule below. */
 .lb-icon-btn__icon,
-.lb-icon-btn > [data-lb-icon] { display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; }
+.lb-icon-btn > [data-lb-icon] { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; }
 .lb-icon-btn__icon svg { width: 100%; height: 100%; }
 .lb-icon-btn--small .lb-icon-btn__icon,
 .lb-icon-btn--small > [data-lb-icon] { width: 1rem; height: 1rem; }
@@ -578,18 +584,41 @@ svg[stroke-width] { stroke-width: var(--lb-stroke-icon); }
    carries the weight of the text beside it. */
 .lb-icon-btn--large .lb-icon-btn__icon,
 .lb-icon-btn--large > [data-lb-icon] { width: var(--lb-size-8x); height: var(--lb-size-8x); }
+.lb-icon-btn--xs .lb-icon-btn__icon,
+.lb-icon-btn--xs > [data-lb-icon] { width: var(--lb-size-4x); height: var(--lb-size-4x); }
+/* The same sizes when [data-lb-icon] sits on the button itself and the
+   SVG lands straight inside it. Without these the global
+   "[data-lb-icon] svg { 100% }" rule stretched the glyph to the button's
+   box: 26px in a medium button, 34px in the media player's 48px touch
+   button, 18px in a small one. */
+.lb-icon-btn[data-lb-icon] > svg { flex: none; width: 1.5rem; height: 1.5rem; }
+.lb-icon-btn--small[data-lb-icon] > svg { width: 1rem; height: 1rem; }
+.lb-icon-btn--large[data-lb-icon] > svg { width: var(--lb-size-8x); height: var(--lb-size-8x); }
+.lb-icon-btn--xs[data-lb-icon] > svg { width: var(--lb-size-4x); height: var(--lb-size-4x); }
+/* Large glyph — the next icon size up in the same box, for a button
+   whose icon must read at a glance without a bigger target (a + on a
+   card). Small shows the 24px icon, medium the 32px icon. */
+.lb-icon-btn--small.lb-icon-btn--glyph-large .lb-icon-btn__icon,
+.lb-icon-btn--small.lb-icon-btn--glyph-large > [data-lb-icon],
+.lb-icon-btn--small.lb-icon-btn--glyph-large[data-lb-icon] > svg { width: var(--lb-size-6x); height: var(--lb-size-6x); }
+.lb-icon-btn--medium.lb-icon-btn--glyph-large .lb-icon-btn__icon,
+.lb-icon-btn--medium.lb-icon-btn--glyph-large > [data-lb-icon],
+.lb-icon-btn--medium.lb-icon-btn--glyph-large[data-lb-icon] > svg { width: var(--lb-size-8x); height: var(--lb-size-8x); }
 
 /* Primary */
 .lb-icon-btn--primary { background-color: var(--lb-action-bg-primary-default); border-color: var(--lb-action-border-primary-default); color: var(--lb-action-fg-primary-default); }
 .lb-icon-btn--primary:hover:not(:disabled):not([aria-disabled="true"])   { background-color: var(--lb-action-bg-primary-hover); border-color: var(--lb-action-border-primary-hover); color: var(--lb-action-fg-primary-hover); }
+.lb-icon-btn--primary:active:not(:disabled):not([aria-disabled="true"])  { background-color: var(--lb-action-bg-primary-pressed); border-color: var(--lb-action-border-primary-pressed); color: var(--lb-action-fg-primary-pressed); }
 
 /* Danger */
 .lb-icon-btn--danger { background-color: var(--lb-action-bg-danger-default); border-color: var(--lb-action-border-danger-default); color: var(--lb-action-fg-danger-default); }
 .lb-icon-btn--danger:hover:not(:disabled):not([aria-disabled="true"]) { background-color: var(--lb-action-bg-danger-hover); border-color: var(--lb-action-border-danger-hover); color: var(--lb-action-fg-danger-hover); }
+.lb-icon-btn--danger:active:not(:disabled):not([aria-disabled="true"]) { background-color: var(--lb-action-bg-danger-pressed); border-color: var(--lb-action-border-danger-pressed); color: var(--lb-action-fg-danger-pressed); }
 
 /* Secondary */
 .lb-icon-btn--secondary { background-color: var(--lb-action-bg-secondary-default); border-color: var(--lb-action-border-secondary-default); color: var(--lb-action-fg-secondary-default); }
-.lb-icon-btn--secondary:hover:not(:disabled):not([aria-disabled="true"]) { background-color: var(--lb-action-bg-secondary-hover); color: var(--lb-action-fg-secondary-hover); }
+.lb-icon-btn--secondary:hover:not(:disabled):not([aria-disabled="true"]) { background-color: var(--lb-action-bg-secondary-hover); border-color: var(--lb-action-border-secondary-hover); color: var(--lb-action-fg-secondary-hover); }
+.lb-icon-btn--secondary:active:not(:disabled):not([aria-disabled="true"]) { background-color: var(--lb-action-bg-secondary-pressed); border-color: var(--lb-action-border-secondary-pressed); color: var(--lb-action-fg-secondary-pressed); }
 
 /* Ghost — replaces neutral and subtle */
 .lb-icon-btn--neutral,
@@ -598,9 +627,22 @@ svg[stroke-width] { stroke-width: var(--lb-stroke-icon); }
 .lb-icon-btn--neutral:hover:not(:disabled):not([aria-disabled="true"]),
 .lb-icon-btn--subtle:hover:not(:disabled):not([aria-disabled="true"]),
 .lb-icon-btn--ghost:hover:not(:disabled):not([aria-disabled="true"]) { background-color: var(--lb-action-bg-ghost-hover); color: var(--lb-action-fg-ghost-hover); }
+.lb-icon-btn--neutral:active:not(:disabled):not([aria-disabled="true"]),
+.lb-icon-btn--subtle:active:not(:disabled):not([aria-disabled="true"]),
+.lb-icon-btn--ghost:active:not(:disabled):not([aria-disabled="true"]) { background-color: var(--lb-action-bg-ghost-pressed); color: var(--lb-action-fg-ghost-pressed); }
 .lb-icon-btn--neutral:disabled, .lb-icon-btn--neutral[aria-disabled="true"],
 .lb-icon-btn--subtle:disabled, .lb-icon-btn--subtle[aria-disabled="true"],
 .lb-icon-btn--ghost:disabled, .lb-icon-btn--ghost[aria-disabled="true"] { background-color: var(--lb-action-bg-ghost-disabled); border-color: transparent; color: var(--lb-action-fg-ghost-disabled); }
+
+/* On / off — a toggle icon button carries aria-pressed. "On" takes the
+   action-*-selected colours and keeps them on hover and press (the
+   press scale is the feedback), like a selected chip. Ghost stays
+   borderless; the outlined variants show the selected border. Comes
+   after the variant hovers: same specificity, so source order wins. */
+.lb-icon-btn[aria-pressed="true"]:not(:disabled):not([aria-disabled="true"]) { background-color: var(--lb-action-bg-selected); border-color: var(--lb-action-border-selected); color: var(--lb-action-fg-selected); }
+.lb-icon-btn--neutral[aria-pressed="true"]:not(:disabled):not([aria-disabled="true"]),
+.lb-icon-btn--subtle[aria-pressed="true"]:not(:disabled):not([aria-disabled="true"]),
+.lb-icon-btn--ghost[aria-pressed="true"]:not(:disabled):not([aria-disabled="true"]) { border-color: transparent; }
 
 /* ═══════════════════════════════════════════════════════════
    BUTTON GROUP
@@ -615,7 +657,7 @@ svg[stroke-width] { stroke-width: var(--lb-stroke-icon); }
 
 /* ═══════════════════════════════════════════════════════════
    BADGE
-   Variants: default | success | warning | danger | neutral
+   Variants: default (neutral) | accent | success | warning | danger | info
    Sizes:    medium | small
    ═══════════════════════════════════════════════════════════ */
 
@@ -652,6 +694,13 @@ svg[stroke-width] { stroke-width: var(--lb-stroke-icon); }
 .lb-badge--success  { background: var(--lb-bg-success-subtle); color: var(--lb-fg-success); border-color: var(--lb-border-success-muted); }
 .lb-badge--warning  { background: var(--lb-bg-warning-subtle); color: var(--lb-fg-warning); border-color: var(--lb-border-warning-muted); }
 .lb-badge--danger   { background: var(--lb-bg-danger-subtle);  color: var(--lb-fg-danger);  border-color: var(--lb-border-danger-muted); }
+/* Accent and info use the same soft-pill recipe. Accent marks a label
+   that should wear the brand without being a status (New, Featured, a
+   stage coloured like the product). Info is the informational status
+   (Scheduled, Beta, In review). Text on fill is audited at 4.5:1:
+   fg/accent on bg/accent-subtle and fg/info on bg/info-subtle. */
+.lb-badge--accent   { background: var(--lb-bg-accent-subtle);  color: var(--lb-fg-accent);  border-color: var(--lb-border-accent-muted); }
+.lb-badge--info     { background: var(--lb-bg-info-subtle);    color: var(--lb-fg-info);    border-color: var(--lb-border-info-muted); }
 .lb-badge__dot { width: 0.4rem; height: 0.4rem; border-radius: 50%; background: currentColor; flex-shrink: 0; }
 /* Live/realtime pulse: add --pulse to the dot for
    "42 live visitors" indicators. Ambient loop deliberately exceeds the
@@ -901,6 +950,7 @@ svg[stroke-width] { stroke-width: var(--lb-stroke-icon); }
   letter-spacing: var(--lb-t-action-s-letter-spacing);
   color: var(--lb-action-fg-secondary-default);
   white-space: nowrap;
+  max-width: 100%;
   cursor: pointer;
   user-select: none;
   transition: background-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui), color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui), border-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui);
@@ -920,17 +970,31 @@ svg[stroke-width] { stroke-width: var(--lb-stroke-icon); }
    added by initChips); trailing × = removal (Multi-Select field pills
    only). Padding compacts toward whichever indicator is present. */
 .lb-chip:has(> .lb-chip__check) { padding-left: var(--lb-size-2x); }
+/* A chip with a leading icon (a composer tool chip) swaps the icon for
+   the check while selected, so the chip keeps one leading glyph. */
+.lb-chip:has(> .lb-chip__check) > .lb-chip__icon { display: none; }
 .lb-chip:has(> .lb-chip__remove) { padding-right: var(--lb-size-2x); }
-.lb-chip__check { display: inline-flex; align-items: center; line-height: 1; color: inherit; }
+/* Optional label wrapper: a long label ends with "…" and the check or
+   the remove stays in the chip. LB.Dropdown's multi-select chips use it. */
+.lb-chip__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.lb-chip__check { flex-shrink: 0; display: inline-flex; align-items: center; line-height: 1; color: inherit; }
 .lb-chip__check svg { width: 1rem; height: 1rem; }
 /* Leading icon or flag (Multi-Select pills carry their option's lead). */
 .lb-chip__icon { display: inline-flex; flex-shrink: 0; width: var(--lb-size-4x); height: var(--lb-size-4x); }
 .lb-chip__icon svg { width: 100%; height: 100%; }
 .lb-chip--disabled { background-color: var(--lb-bg-disabled); border-color: var(--lb-border-disabled); color: var(--lb-fg-muted); cursor: default; pointer-events: none; }
-.lb-chip__remove { background: none; border: none; padding: 0; cursor: pointer; color: inherit; display: inline-flex; align-items: center; line-height: 1; }
-.lb-chip__remove:hover { opacity: 1; }
-.lb-chip__remove:focus-visible { outline: var(--lb-border-width-medium) solid currentColor; outline-offset: var(--lb-size-0-5x); border-radius: var(--lb-radius-2); }
-.lb-chip__remove svg { width: 1rem; height: 1rem; color: inherit; }
+.lb-chip__remove { flex-shrink: 0; }
+/* Remove ✕: an xs ghost icon button (lb.js, Multi-Select pills). It keeps
+   the chip's own colour (purple on a selected chip) at rest, hover and
+   press, and its 24px box tucks 4px into the chip's padding, so the chip
+   stays its height and the 16px ✕ stays where it was. */
+.lb-chip__remove.lb-icon-btn,
+.lb-chip > .lb-chip__remove.lb-icon-btn:is(:hover, :active) { color: inherit; }
+.lb-chip__remove.lb-icon-btn { margin-block: calc(-1 * var(--lb-size-1x)); margin-inline-end: calc(-1 * var(--lb-size-1x)); }
+/* Bare .lb-chip__remove (no .lb-icon-btn) from older markup keeps its look. */
+.lb-chip__remove:not(.lb-icon-btn) { background: none; border: none; padding: 0; cursor: pointer; color: inherit; display: inline-flex; align-items: center; line-height: 1; }
+.lb-chip__remove:not(.lb-icon-btn):focus-visible { outline: var(--lb-border-width-medium) solid currentColor; outline-offset: var(--lb-size-0-5x); border-radius: var(--lb-radius-2); }
+.lb-chip__remove:not(.lb-icon-btn) svg { width: 1rem; height: 1rem; color: inherit; }
 
 /* ═══════════════════════════════════════════════════════════
    DIVIDER
@@ -949,6 +1013,8 @@ svg[stroke-width] { stroke-width: var(--lb-stroke-icon); }
 .lb-link {
   display: inline-flex;
   align-items: baseline;
+  /* A raw URL as the link text wraps instead of running past its box. */
+  overflow-wrap: anywhere;
   gap: var(--lb-size-1x);
   font-family: var(--lb-t-action-m-font-family);
   font-size: var(--lb-t-action-m-font-size);
@@ -969,6 +1035,10 @@ svg[stroke-width] { stroke-width: var(--lb-stroke-icon); }
 .lb-link--large  { font-size: var(--lb-t-action-l-font-size); line-height: var(--lb-t-action-l-line-height); letter-spacing: var(--lb-t-action-l-letter-spacing); }
 .lb-link--subtle { color: var(--lb-fg-muted); }
 .lb-link--subtle:hover { color: var(--lb-fg-default); }
+/* A link-styled <button>, for a control that changes the page in place
+   ("Show more"): the browser's button box goes, so it matches the
+   anchor. */
+button.lb-link { background: none; border: 0; padding: 0; text-align: start; }
 /* Link in running text (--inline): plain inline, so a link inside a
    sentence wraps word by word like the text around it (the inline-flex
    base is one unbreakable box that drops whole to the next line), and it
@@ -1298,6 +1368,7 @@ svg[stroke-width] { stroke-width: var(--lb-stroke-icon); }
 
 /* Title + description — work inside either header or body */
 .lb-card__title {
+  overflow-wrap: anywhere;
   font-family: var(--lb-t-heading-s-font-family);
   font-size: var(--lb-t-heading-s-font-size);
   font-weight: var(--lb-t-heading-s-font-weight);
@@ -1307,6 +1378,7 @@ svg[stroke-width] { stroke-width: var(--lb-stroke-icon); }
   margin: 0;
 }
 .lb-card__description {
+  overflow-wrap: anywhere;
   font-family: var(--lb-t-body-m-font-family);
   font-size: var(--lb-t-body-m-font-size);
   font-weight: var(--lb-t-body-m-font-weight);
@@ -1482,7 +1554,7 @@ svg[stroke-width] { stroke-width: var(--lb-stroke-icon); }
 
 /* ═══════════════════════════════════════════════════════════
    BANNER
-   Variants: info | success | warning | danger
+   Variants: neutral | accent | info | success | warning | danger
    Sizes:    l | m | s
    ═══════════════════════════════════════════════════════════ */
 
@@ -1493,11 +1565,20 @@ svg[stroke-width] { stroke-width: var(--lb-stroke-icon); }
 .lb-banner--success { background: var(--lb-bg-success-subtle); border-color: var(--lb-border-success-muted); }
 .lb-banner--warning { background: var(--lb-bg-warning-subtle); border-color: var(--lb-border-warning-muted); }
 .lb-banner--danger  { background: var(--lb-bg-danger-subtle);  border-color: var(--lb-border-danger-muted); }
+/* Neutral and accent are notes, not status. Neutral is the default
+   Badge's recipe (grey fill, standard border, muted icon) for a note
+   such as "saved only in this browser". Accent is the accent Badge's
+   recipe for advice: with the lightbulb icon it is the tip banner, so
+   a tip never borrows success green. */
+.lb-banner--neutral { background: var(--lb-bg-strong);         border-color: var(--lb-border-default); }
+.lb-banner--accent  { background: var(--lb-bg-accent-subtle);  border-color: var(--lb-border-accent-muted); }
 /* Icon keeps the variant tint for visual recognition */
 .lb-banner--info    .lb-banner__icon { color: var(--lb-fg-info); }
 .lb-banner--success .lb-banner__icon { color: var(--lb-fg-success); }
 .lb-banner--warning .lb-banner__icon { color: var(--lb-fg-warning); }
 .lb-banner--danger  .lb-banner__icon { color: var(--lb-fg-danger); }
+.lb-banner--neutral .lb-banner__icon { color: var(--lb-fg-muted); }
+.lb-banner--accent  .lb-banner__icon { color: var(--lb-fg-accent); }
 .lb-banner--m { padding: var(--lb-size-3x) var(--lb-size-4x); border-radius: var(--lb-radius-surface); }
 .lb-banner--l { padding: var(--lb-size-4x) var(--lb-size-6x); border-radius: var(--lb-radius-surface); width: 100%; gap: var(--lb-size-4x); }
 .lb-banner--s { display: inline-flex; align-items: center; padding: var(--lb-size-0-5x) var(--lb-size-2x); border-radius: var(--lb-radius-interactive); gap: var(--lb-size-1x); font-size: var(--lb-t-body-s-font-size); }
@@ -1505,7 +1586,9 @@ svg[stroke-width] { stroke-width: var(--lb-stroke-icon); }
 .lb-banner--s .lb-banner__title { font-size: var(--lb-t-body-s-font-size); }
 .lb-banner__icon  { display: flex; align-items: center; flex-shrink: 0; margin-top: 0.1em; width: 1.25rem; height: 1.25rem; }
 .lb-banner__icon svg { width: 100%; height: 100%; }
-.lb-banner__body  { flex: 1; display: flex; flex-direction: column; gap: var(--lb-size-1x); }
+/* min-width: 0 + overflow-wrap: a word with no break points (a path, a
+   URL) wraps inside instead of pushing the actions and close out. */
+.lb-banner__body  { flex: 1; min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; gap: var(--lb-size-1x); }
 .lb-banner__title { font-weight: var(--lb-font-weight-semibold); }
 
 /* Actions slot — optional CTA(s) next to body (inline on --m / --s,
@@ -1515,12 +1598,20 @@ svg[stroke-width] { stroke-width: var(--lb-stroke-icon); }
 
 /* Close button — auto-right when it's the only trailing element.
    When .lb-banner__actions is present, actions take the right slot
-   and close sits just after them. */
-.lb-banner__close { background: none; border: none; cursor: pointer; padding: 0; color: inherit; display: flex; align-items: center; margin-left: auto; flex-shrink: 0; opacity: 0.7; }
+   and close sits just after them. It is a small ghost icon button
+   (32px box, 16px glyph), the xs size (24px box) on a small banner.
+   The negative margin lets the box sit in the first text row, so the
+   banner keeps its height and the glyph's centre stays where the old
+   glyph's was. .lb-banner__close stays the hook lb.js wires; a bare
+   .lb-banner__close from older markup keeps its own look. */
+.lb-banner__close { margin-left: auto; flex-shrink: 0; }
 .lb-banner__actions + .lb-banner__close { margin-left: 0; }
 .lb-banner__body + .lb-banner__actions { margin-left: auto; }
-.lb-banner__close:hover { opacity: 1; }
-.lb-banner__close:focus-visible { outline: var(--lb-border-width-medium) solid currentColor; outline-offset: var(--lb-size-0-5x); border-radius: var(--lb-radius-2); }
+.lb-banner__close.lb-icon-btn { margin-block: calc(-1 * var(--lb-size-1x)); margin-inline-end: calc(-1 * var(--lb-size-1x)); }
+.lb-banner--s .lb-banner__close.lb-icon-btn { margin-block: calc(-1 * var(--lb-size-0-5x)); }
+.lb-banner__close:not(.lb-icon-btn) { background: none; border: none; cursor: pointer; padding: 0; color: inherit; display: flex; align-items: center; opacity: 0.7; }
+.lb-banner__close:not(.lb-icon-btn):hover { opacity: 1; }
+.lb-banner__close:not(.lb-icon-btn):focus-visible { outline: var(--lb-border-width-medium) solid currentColor; outline-offset: var(--lb-size-0-5x); border-radius: var(--lb-radius-2); }
 
 /* Small banner: tighten the button size and gaps */
 .lb-banner--s .lb-banner__actions { gap: var(--lb-size-1x); }
@@ -1529,9 +1620,15 @@ svg[stroke-width] { stroke-width: var(--lb-stroke-icon); }
    BREADCRUMB
    ═══════════════════════════════════════════════════════════ */
 
-.lb-breadcrumb { display: inline-flex; }
+/* A long item ends with "…" (full text stays in the DOM for screen
+   readers) so the breadcrumb shrinks in a row instead of pushing the
+   row's actions out (the app shell top bar). */
+.lb-breadcrumb { display: inline-flex; min-width: 0; }
 .lb-breadcrumb__list { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lb-size-1x); list-style: none; margin: 0; padding: 0; font-family: var(--lb-t-action-s-font-family); font-size: var(--lb-t-action-s-font-size); letter-spacing: var(--lb-t-action-s-letter-spacing); }
-.lb-breadcrumb__item { display: flex; align-items: center; gap: var(--lb-size-1x); }
+.lb-breadcrumb__item { display: flex; align-items: center; gap: var(--lb-size-1x); min-width: 0; }
+.lb-breadcrumb__list { min-width: 0; }
+.lb-breadcrumb__link, .lb-breadcrumb__current { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-breadcrumb__separator { flex-shrink: 0; }
 .lb-breadcrumb__link { color: var(--lb-fg-muted); text-decoration: none; transition: color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui); }
 .lb-breadcrumb__link--button { background: none; border: none; padding: 0; cursor: pointer; font-family: inherit; font-size: inherit; }
 .lb-breadcrumb__link:hover { color: var(--lb-fg-default); text-decoration: underline; }
@@ -1766,20 +1863,27 @@ svg[stroke-width] { stroke-width: var(--lb-stroke-icon); }
    18rem (~288px) is the comfortable typing threshold, but min() collapses
    it to 100% when the parent is narrower — no horizontal scroll on
    phones or inside narrow side panels. Override either with inline
-   style="max-width: …" / "width: …" — inline always wins by specificity. */
-.lb-input--multiline { height: auto; min-height: 5rem; padding: var(--lb-size-2x) var(--lb-size-3x); resize: vertical; min-width: min(18rem, 100%); max-width: 45rem; }
+   style="max-width: …" / "width: …" — inline always wins by specificity.
+   Radius: the field radius, capped at the overlay radius, so a theme
+   with pill fields (radius 9999) gets a rounded box that grows with its
+   text instead of an ellipse that cuts the corners. */
+.lb-input--multiline { height: auto; min-height: 5rem; padding: var(--lb-size-2x) var(--lb-size-3x); resize: vertical; min-width: min(18rem, 100%); max-width: 45rem; border-radius: min(var(--lb-radius-field), var(--lb-radius-overlay)); }
 .lb-input--multiline:disabled { resize: none; }
 .lb-input-wrap__icon { position: absolute; display: flex; align-items: center; justify-content: center; width: 1.25rem; height: 1.25rem; color: var(--lb-fg-muted); pointer-events: none; }
 .lb-input-wrap__icon svg { width: 100%; height: 100%; }
 .lb-input-wrap__icon--start { left: var(--lb-size-3x); }
 .lb-input-wrap__icon--end   { right: var(--lb-size-3x); }
 
-/* Interactive action button inside input (clearable X, password toggle) */
-.lb-input-wrap__action { position: absolute; right: var(--lb-size-2x); display: flex; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; padding: 0; background: none; border: none; border-radius: var(--lb-radius-interactive); color: var(--lb-fg-muted); cursor: pointer; transition: color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui), background-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui); z-index: 1; }
-.lb-input-wrap__action:hover { color: var(--lb-fg-default); background-color: var(--lb-bg-strong); }
-.lb-input-wrap__action:focus-visible { outline: var(--lb-border-width-medium) solid var(--lb-border-focus); outline-offset: var(--lb-size-0-5x); }
+/* Action button inside the input (clearable X, password toggle): an xs
+   ghost icon button (lb.js), 24px round with a 16px icon. The hook only
+   places it. Bare .lb-input-wrap__action (no .lb-icon-btn) from older
+   markup keeps its look. */
+.lb-input-wrap__action { position: absolute; right: var(--lb-size-2x); display: flex; align-items: center; justify-content: center; z-index: 1; }
+.lb-input-wrap__action:not(.lb-icon-btn) { width: 1.5rem; height: 1.5rem; padding: 0; background: none; border: none; border-radius: var(--lb-radius-interactive); color: var(--lb-fg-muted); cursor: pointer; transition: color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui), background-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui); }
+.lb-input-wrap__action:not(.lb-icon-btn):hover { color: var(--lb-fg-default); background-color: var(--lb-bg-strong); }
+.lb-input-wrap__action:not(.lb-icon-btn):focus-visible { outline: var(--lb-border-width-medium) solid var(--lb-border-focus); outline-offset: var(--lb-size-0-5x); }
 .lb-input-wrap__action--hidden { display: none; }
-.lb-input-wrap__action svg { width: 100%; height: 100%; }
+.lb-input-wrap__action:not(.lb-icon-btn) svg { width: 100%; height: 100%; }
 
 .lb-field__hint    { font-family: var(--lb-t-body-xs-font-family); font-size: var(--lb-t-body-xs-font-size); line-height: var(--lb-t-body-xs-line-height); color: var(--lb-field-fg-hint); }
 /* Validation hints: flex layout with a leading icon slot. The icon
@@ -2168,8 +2272,10 @@ svg[stroke-width] { stroke-width: var(--lb-stroke-icon); }
 .lb-uploader__progress { width: 8rem; /* design-intent: uploader progress column width */ }
 .lb-uploader__file--done .lb-uploader__progress { display: none; }
 
-/* Remove button — icon-only, tucked right */
-.lb-uploader__remove {
+/* Remove button — a small ghost icon button (32px box, 16px glyph),
+   tucked right. lb.js writes the icon button classes; the hook class
+   stays, and a bare .lb-uploader__remove keeps its own look. */
+.lb-uploader__remove:not(.lb-icon-btn) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2183,9 +2289,9 @@ svg[stroke-width] { stroke-width: var(--lb-stroke-icon); }
   cursor: pointer;
   transition: background-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui), color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui);
 }
-.lb-uploader__remove:hover { background: var(--lb-action-bg-ghost-hover); color: var(--lb-fg-default); }
-.lb-uploader__remove:focus-visible { outline: var(--lb-border-width-medium) solid var(--lb-border-focus); outline-offset: var(--lb-size-0-5x); }
-.lb-uploader__remove svg { width: 1rem; height: 1rem; }
+.lb-uploader__remove:not(.lb-icon-btn):hover { background: var(--lb-action-bg-ghost-hover); color: var(--lb-fg-default); }
+.lb-uploader__remove:not(.lb-icon-btn):focus-visible { outline: var(--lb-border-width-medium) solid var(--lb-border-focus); outline-offset: var(--lb-size-0-5x); }
+.lb-uploader__remove:not(.lb-icon-btn) svg { width: 1rem; height: 1rem; }
 
 /* ═══════════════════════════════════════════════════════════
    COMMAND PALETTE
@@ -2372,12 +2478,20 @@ svg[stroke-width] { stroke-width: var(--lb-stroke-icon); }
   color: var(--lb-fg-disabled);
   cursor: default;
 }
-/* Active — aria-checked for radiogroup, aria-pressed for button group */
+/* Active — aria-checked for radiogroup, aria-pressed for button group.
+   The surface fill alone sits close to the track in both themes, and in
+   dark the shadow does not show at all (MaloVocal finding 5), so the
+   selected segment also carries a thin border-strong ring, about 3:1
+   against the track in light and dark. Drawn inset so the group's scroll
+   box never clips it, the same ring + shadow pairing as the interactive
+   card's hover. */
 .lb-segmented__item[aria-checked="true"],
 .lb-segmented__item[aria-pressed="true"] {
   background: var(--lb-surface-bg-default);
   color: var(--lb-fg-default);
-  box-shadow: var(--lb-shadow-1);
+  box-shadow:
+    inset 0 0 0 var(--lb-border-width-thin) var(--lb-border-strong),
+    var(--lb-shadow-1);
 }
 
 /* Icon slot for segments */
@@ -2772,7 +2886,8 @@ button.lb-select { display: flex; align-items: center; gap: var(--lb-size-2x); t
 .lb-accordion__trigger:hover:not(:disabled) { color: var(--lb-fg-default); }
 .lb-accordion__trigger:focus-visible { outline: var(--lb-border-width-medium) solid var(--lb-border-focus); outline-offset: var(--lb-size-0-5x); border-radius: var(--lb-radius-interactive); }
 .lb-accordion__trigger:disabled { color: var(--lb-fg-disabled); cursor: default; }
-.lb-accordion__trigger-label { flex: 1; }
+/* Wraps a word with no break points so the chevron stays in the row. */
+.lb-accordion__trigger-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
 /* Optional leading icon slot — sits before the label, inherits color
    from the trigger so disabled/hover states flow through. */
@@ -2906,9 +3021,15 @@ button.lb-select { display: flex; align-items: center; gap: var(--lb-size-2x); t
 }
 .lb-modal__header { display: flex; align-items: center; justify-content: space-between; padding: var(--lb-size-4x) var(--lb-size-6x); border-bottom: var(--lb-border-width-thin) solid var(--lb-surface-border-overlay); gap: var(--lb-size-3x); }
 .lb-modal__header-title { display: flex; align-items: center; gap: var(--lb-size-2x); flex: 1; min-width: 0; }
-.lb-modal__title { font-family: var(--lb-t-heading-m-font-family); font-size: var(--lb-t-heading-m-font-size); font-weight: var(--lb-t-heading-m-font-weight); line-height: var(--lb-t-heading-m-line-height); letter-spacing: var(--lb-t-heading-m-letter-spacing); color: var(--lb-fg-default); margin: 0; }
-.lb-modal--alert .lb-modal__alert-icon { display: flex; align-items: center; flex-shrink: 0; color: var(--lb-fg-danger); }
-.lb-modal--alert .lb-modal__title { color: var(--lb-fg-danger); }
+/* A word with no break points wraps, so a long title stays clear of the close. */
+.lb-modal__title { min-width: 0; overflow-wrap: anywhere; font-family: var(--lb-t-heading-m-font-family); font-size: var(--lb-t-heading-m-font-size); font-weight: var(--lb-t-heading-m-font-weight); line-height: var(--lb-t-heading-m-line-height); letter-spacing: var(--lb-t-heading-m-letter-spacing); color: var(--lb-fg-default); margin: 0; }
+.lb-modal--alert .lb-modal__alert-icon { display: flex; align-items: center; flex-shrink: 0; width: var(--lb-size-6x); height: var(--lb-size-6x); color: var(--lb-fg-default); }
+.lb-modal--alert .lb-modal__alert-icon svg { width: 100%; height: 100%; }
+/* Red only for a destructive alert, the one with a danger action in its
+   footer (LB.alert's danger: true, or hand-written .lb-btn--danger). A
+   friendly question keeps the default title ink. */
+.lb-modal--alert:has(.lb-btn--danger) .lb-modal__alert-icon,
+.lb-modal--alert:has(.lb-btn--danger) .lb-modal__title { color: var(--lb-fg-danger); }
 /* Close — canonical markup consumes the icon button:
    <button class="lb-icon-btn lb-icon-btn--ghost lb-icon-btn--medium lb-modal__close">,
    a 40px target matching the dialog's other icon controls (the lightbox
@@ -3008,8 +3129,10 @@ button.lb-select { display: flex; align-items: center; gap: var(--lb-size-2x); t
 .lb-sheet-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4); animation: var(--_lb-overlay-motion, lb-sheet-overlay-in) var(--lb-animation-dur-gentle) var(--lb-animation-ease-ui); }
 @keyframes lb-sheet-overlay-in { from { opacity: 0; } to { opacity: 1; } }
 .lb-sheet { position: fixed; background: var(--lb-surface-bg-overlay); display: flex; flex-direction: column; font-family: var(--lb-t-body-m-font-family); z-index: 201; overflow: hidden; }
-.lb-sheet--right { top: 0; right: 0; bottom: 0; width: 400px; /* design-intent: side-sheet default width */ border-left: var(--lb-border-width-thin) solid var(--lb-surface-border-overlay); animation: var(--_lb-overlay-motion, lb-sheet-right-in) var(--lb-animation-dur-gentle) var(--lb-animation-ease-ui); }
-.lb-sheet--left { top: 0; left: 0; bottom: 0; width: 400px; /* design-intent: side-sheet default width */ border-right: var(--lb-border-width-thin) solid var(--lb-surface-border-overlay); animation: var(--_lb-overlay-motion, lb-sheet-left-in) var(--lb-animation-dur-gentle) var(--lb-animation-ease-ui); }
+/* Side sheets keep 400px on wide screens and take the full width on a
+   phone narrower than that (max-width: 100% of the screen). */
+.lb-sheet--right { top: 0; right: 0; bottom: 0; width: 400px; /* design-intent: side-sheet default width */ max-width: 100%; border-left: var(--lb-border-width-thin) solid var(--lb-surface-border-overlay); animation: var(--_lb-overlay-motion, lb-sheet-right-in) var(--lb-animation-dur-gentle) var(--lb-animation-ease-ui); }
+.lb-sheet--left { top: 0; left: 0; bottom: 0; width: 400px; /* design-intent: side-sheet default width */ max-width: 100%; border-right: var(--lb-border-width-thin) solid var(--lb-surface-border-overlay); animation: var(--_lb-overlay-motion, lb-sheet-left-in) var(--lb-animation-dur-gentle) var(--lb-animation-ease-ui); }
 .lb-sheet--bottom { left: 0; right: 0; bottom: 0; height: 50vh; /* design-intent: bottom-sheet half-viewport drawer */ border-top: var(--lb-border-width-thin) solid var(--lb-surface-border-overlay); border-radius: var(--lb-radius-overlay) var(--lb-radius-overlay) 0 0; animation: var(--_lb-overlay-motion, lb-sheet-bottom-in) var(--lb-animation-dur-gentle) var(--lb-animation-ease-ui); }
 .lb-sheet--top { left: 0; right: 0; top: 0; height: 50vh; /* design-intent: top-sheet half-viewport drawer */ border-bottom: var(--lb-border-width-thin) solid var(--lb-surface-border-overlay); border-radius: 0 0 var(--lb-radius-overlay) var(--lb-radius-overlay); animation: var(--_lb-overlay-motion, lb-sheet-top-in) var(--lb-animation-dur-gentle) var(--lb-animation-ease-ui); }
 @keyframes lb-sheet-right-in  { from { transform: translateX(100%); } to { transform: translateX(0); } }
@@ -3035,30 +3158,41 @@ button.lb-select { display: flex; align-items: center; gap: var(--lb-size-2x); t
   .lb-sheet, .lb-sheet-overlay { animation: none; }
 }
 .lb-sheet__header { display: flex; align-items: center; justify-content: space-between; padding: var(--lb-size-4x) var(--lb-size-4x) var(--lb-size-3x); border-bottom: var(--lb-border-width-thin) solid var(--lb-surface-border-overlay); flex-shrink: 0; }
-.lb-sheet__title { margin: 0; font-family: var(--lb-t-heading-s-font-family); font-size: var(--lb-t-heading-s-font-size); font-weight: var(--lb-t-heading-s-font-weight); line-height: var(--lb-t-heading-s-line-height); letter-spacing: var(--lb-t-heading-s-letter-spacing); color: var(--lb-fg-default); }
-.lb-sheet__close { display: flex; align-items: center; justify-content: center; width: var(--lb-size-8x); height: var(--lb-size-8x); padding: 0; background: none; border: none; border-radius: var(--lb-radius-interactive); color: var(--lb-fg-muted); cursor: pointer; transition: background var(--lb-animation-dur-fast) var(--lb-animation-ease-ui), color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui); margin-left: auto; }
-.lb-sheet__close:hover { background: var(--lb-action-bg-ghost-hover); color: var(--lb-fg-default); }
-.lb-sheet__close:focus-visible { outline: var(--lb-border-width-medium) solid var(--lb-border-focus); outline-offset: var(--lb-size-0-5x); }
+.lb-sheet__title { margin: 0; min-width: 0; overflow-wrap: anywhere; font-family: var(--lb-t-heading-s-font-family); font-size: var(--lb-t-heading-s-font-size); font-weight: var(--lb-t-heading-s-font-weight); line-height: var(--lb-t-heading-s-line-height); letter-spacing: var(--lb-t-heading-s-letter-spacing); color: var(--lb-fg-default); }
+/* Close: a medium ghost icon button, as the modal close (40px box,
+   24px glyph). The negative margin keeps the header's height and the
+   glyph where it was. .lb-sheet__close stays the hook LB.Sheet focuses
+   and wires; a bare .lb-sheet__close from older markup keeps its own
+   look. */
+.lb-sheet__close { flex-shrink: 0; margin-left: auto; }
+.lb-sheet__close.lb-icon-btn { margin-block: calc(-1 * var(--lb-size-1x)); margin-inline-end: calc(-1 * var(--lb-size-1x)); }
+.lb-sheet__close:not(.lb-icon-btn) { display: flex; align-items: center; justify-content: center; width: var(--lb-size-8x); height: var(--lb-size-8x); padding: 0; background: none; border: none; border-radius: var(--lb-radius-interactive); color: var(--lb-fg-muted); cursor: pointer; transition: background var(--lb-animation-dur-fast) var(--lb-animation-ease-ui), color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui); }
+.lb-sheet__close:not(.lb-icon-btn):hover { background: var(--lb-action-bg-ghost-hover); color: var(--lb-fg-default); }
+.lb-sheet__close:not(.lb-icon-btn):focus-visible { outline: var(--lb-border-width-medium) solid var(--lb-border-focus); outline-offset: var(--lb-size-0-5x); }
 /* The body is the sheet's content: default ink (muted is for meta). */
 .lb-sheet__body { flex: 1; overflow-y: auto; padding: var(--lb-size-4x); color: var(--lb-fg-default); font-family: var(--lb-t-body-m-font-family); font-size: var(--lb-t-body-m-font-size); line-height: var(--lb-t-body-m-line-height); }
 
 /* Peek — a non-modal bottom sheet that never leaves (.lb-sheet--peek on
    a .lb-sheet--bottom). Collapsed, only .lb-sheet__bar shows, docked at
-   the bottom (its height is measured into --lb-sheet-bar-h), and the
+   the bottom (its height is measured into --lb-sheet-bar-h; the sheet's
+   top border shows above it), and the
    page stays usable: the root lets clicks through, no scrim. Expanded
    (.lb-sheet-root--expanded, set by LB.Sheet) it slides up to
    --lb-sheet-peek-height (default: the full screen) as a modal with its
    scrim; collapsing slides it back to the bar. */
 .lb-sheet-root--peek { pointer-events: none; }
 .lb-sheet-root--peek .lb-sheet--peek { pointer-events: auto; }
-.lb-sheet--peek { height: var(--lb-sheet-peek-height, 100%); box-shadow: var(--lb-shadow-modal); animation: none; transform: translateY(calc(100% - var(--lb-sheet-bar-h, var(--lb-size-16x)) - env(safe-area-inset-bottom, 0px))); transition: transform var(--lb-animation-dur-gentle) var(--lb-animation-ease-ui), border-radius var(--lb-animation-dur-gentle) var(--lb-animation-ease-ui); }
+.lb-sheet--peek { height: var(--lb-sheet-peek-height, 100%); box-shadow: var(--lb-shadow-modal); animation: none; transform: translateY(calc(100% - var(--lb-sheet-bar-h, var(--lb-size-16x)) - var(--lb-border-width-thin) - env(safe-area-inset-bottom, 0px))); transition: transform var(--lb-animation-dur-gentle) var(--lb-animation-ease-ui), border-radius var(--lb-animation-dur-gentle) var(--lb-animation-ease-ui); }
 .lb-sheet-root--expanded .lb-sheet--peek { transform: none; }
 .lb-sheet-root--full.lb-sheet-root--expanded .lb-sheet--peek { border-radius: 0; }
 .lb-sheet-root--peek .lb-sheet-overlay { opacity: 0; visibility: hidden; animation: none; transition: opacity var(--lb-animation-dur-gentle) var(--lb-animation-ease-ui), visibility 0s linear var(--lb-animation-dur-gentle); }
 .lb-sheet-root--peek.lb-sheet-root--expanded .lb-sheet-overlay { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity var(--lb-animation-dur-gentle) var(--lb-animation-ease-ui), visibility 0s; }
 .lb-sheet__bar { display: flex; align-items: center; gap: var(--lb-size-3x); width: 100%; flex-shrink: 0; padding: var(--lb-size-4x); border: none; background: none; color: var(--lb-fg-default); font: inherit; text-align: start; cursor: pointer; }
 .lb-sheet__bar:focus-visible { outline: var(--lb-border-width-medium) solid var(--lb-border-focus); outline-offset: calc(-1 * var(--lb-border-width-medium)); }
-.lb-sheet__bar-meta { color: var(--lb-fg-muted); font-size: var(--lb-t-body-s-font-size); line-height: var(--lb-t-body-s-line-height); }
+/* In the bar the title is a 1-line name next to the meta and the chevron:
+   a long one ends with "…" and the chevron stays in the bar. */
+.lb-sheet__bar .lb-sheet__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-sheet__bar-meta { flex-shrink: 0; color: var(--lb-fg-muted); font-size: var(--lb-t-body-s-font-size); line-height: var(--lb-t-body-s-line-height); }
 .lb-sheet__bar-icon { display: inline-flex; flex: none; margin-inline-start: auto; width: var(--lb-size-5x); height: var(--lb-size-5x); transition: transform var(--lb-animation-dur-gentle) var(--lb-animation-ease-ui); }
 .lb-sheet-root--expanded .lb-sheet__bar { border-bottom: var(--lb-border-width-thin) solid var(--lb-surface-border-overlay); }
 .lb-sheet-root--expanded .lb-sheet__bar-icon { transform: rotate(180deg); }
@@ -3095,11 +3229,17 @@ button.lb-select { display: flex; align-items: center; gap: var(--lb-size-2x); t
 .lb-dropdown:disabled { background: var(--lb-field-bg-disabled); border-color: var(--lb-field-border-disabled); color: var(--lb-field-fg-disabled); cursor: default; }
 .lb-dropdown-wrap__chevron { position: absolute; right: var(--lb-size-3x); color: var(--lb-fg-muted); pointer-events: none; display: flex; align-items: center; transition: transform var(--lb-animation-dur-gentle) var(--lb-animation-ease-ui); }
 .lb-dropdown-wrap__chevron--open { transform: rotate(180deg); }
-/* × clear button — injected by LB.Dropdown when `clearable: true`.
-   Sits between the input text and the chevron; hidden when input empty. */
-.lb-dropdown-wrap__clear { position: absolute; right: calc(var(--lb-size-3x) + 1.25rem); display: flex; align-items: center; justify-content: center; width: 1.25rem; height: 1.25rem; padding: 0; border: none; background: transparent; border-radius: 999px; color: var(--lb-fg-muted); cursor: pointer; font-size: 1rem; line-height: 1; transition: background-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui), color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui); }
-.lb-dropdown-wrap__clear:hover { background: var(--lb-action-bg-ghost-hover); color: var(--lb-fg-default); }
-.lb-dropdown--clearable { padding-right: calc(var(--lb-size-3x) + 2.75rem); }
+/* × clear button — injected by LB.Dropdown when `clearable: true`: an
+   xs ghost icon button with the x icon (24px, 16px icon). Sits between
+   the input text and the chevron; hidden when input empty. Its box
+   sits right beside the 24px chevron box (12 + 24 from the edge), so
+   the hover circle never touches the chevron. The text stops 4px
+   before it. Bare .lb-dropdown-wrap__clear (no .lb-icon-btn)
+   from older markup keeps its look. */
+.lb-dropdown-wrap__clear { position: absolute; right: calc(var(--lb-size-3x) + var(--lb-size-6x)); display: flex; align-items: center; justify-content: center; }
+.lb-dropdown-wrap__clear:not(.lb-icon-btn) { width: 1.25rem; height: 1.25rem; padding: 0; border: none; background: transparent; border-radius: var(--lb-radius-full); color: var(--lb-fg-muted); cursor: pointer; font-size: 1rem; line-height: 1; transition: background-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui), color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui); }
+.lb-dropdown-wrap__clear:not(.lb-icon-btn):hover { background: var(--lb-action-bg-ghost-hover); color: var(--lb-fg-default); }
+.lb-dropdown--clearable { padding-right: var(--lb-size-16x); }
 .lb-dropdown-list { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 100; list-style: none; margin: 0; padding: var(--lb-size-1x) 0; background: var(--lb-surface-bg-overlay); border: var(--lb-border-width-thin) solid var(--lb-surface-border-overlay); border-radius: var(--lb-radius-overlay); box-shadow: var(--lb-shadow-dropdown); max-height: 220px; overflow-y: auto; animation: var(--_lb-overlay-motion, lb-dropdown-list-in) var(--lb-animation-dur-fast) var(--lb-animation-ease-ui); }
 @keyframes lb-dropdown-list-in { from { opacity: 0; transform: translateY(-4px); /* design-intent: dropdown drop-in offset */ } to { opacity: 1; transform: translateY(0); } }
 /* Exit — Select / Multi-Select / Phone close their list through
@@ -3135,7 +3275,11 @@ button.lb-select { display: flex; align-items: center; gap: var(--lb-size-2x); t
 }
 
 .lb-menu-wrapper { position: relative; display: inline-flex; }
-.lb-menu__trigger { background: none; border: none; padding: 0; cursor: pointer; display: inline-flex; align-items: center; font-family: var(--lb-t-action-m-font-family); }
+.lb-menu__trigger { cursor: pointer; display: inline-flex; align-items: center; font-family: var(--lb-t-action-m-font-family); }
+/* The reset is for a bare trigger only. On a text button it came later
+   than .lb-btn--small / --medium and took their padding, so the hover
+   fill touched the label. */
+.lb-menu__trigger:not(.lb-btn) { background: none; border: none; padding: 0; }
 .lb-menu__trigger:focus-visible { outline: var(--lb-border-width-medium) solid var(--lb-border-focus); outline-offset: var(--lb-size-0-5x); border-radius: var(--lb-radius-4); }
 
 /* Menu triggers ARE buttons (consumers use .lb-btn / .lb-icon-btn for
@@ -3179,6 +3323,13 @@ button.lb-select { display: flex; align-items: center; gap: var(--lb-size-2x); t
    JS places it, colour comes from the page. --lb-menu-align: end (or
    data-lb-menu-align="end") lines it up with the trigger's right edge. */
 .lb-menu[popover] { inset: auto; color: inherit; overflow: visible; }
+/* Dropdown lists in the top layer (floatList in lb.js): fixed, placed by
+   script under or over the field, never cut by a card. Select, Dropdown,
+   Multi-select and the Phone country list take the field's width; the
+   Date Picker popover keeps its own. */
+.lb-dropdown-list[popover] { position: fixed; inset: auto; color: inherit; }
+.lb-phone__dropdown[popover],
+.lb-datepicker-popover[popover] { position: fixed; inset: auto; color: inherit; overflow: visible; }
 
 /* Menu header — optional account/identity block at the top of a menu
    (avatar + name + email pattern, sign-out separator below). */
@@ -3231,7 +3382,7 @@ button.lb-select { display: flex; align-items: center; gap: var(--lb-size-2x); t
 
 .lb-popover-host { position: relative; display: inline-flex; }
 .lb-popover-trigger { display: inline-flex; cursor: pointer; }
-.lb-popover { position: absolute; z-index: 100; width: max-content; /* the content sets the width, not the trigger's host */ min-width: 200px; max-width: min(320px, calc(100vw - var(--lb-size-4x))); /* 320 design-intent cap; never wider than the viewport minus a size-2x gutter per side */ background: var(--lb-surface-bg-overlay); border: var(--lb-border-width-thin) solid var(--lb-surface-border-overlay); border-radius: var(--lb-radius-overlay); box-shadow: var(--lb-shadow-dropdown); font-family: var(--lb-t-body-s-font-family); font-size: var(--lb-t-body-s-font-size); color: var(--lb-fg-default); animation: var(--_lb-overlay-motion, lb-popover-in) var(--lb-animation-dur-fast) var(--lb-animation-ease-ui); }
+.lb-popover { position: absolute; z-index: 100; overflow-wrap: anywhere; /* a long path or URL wraps inside the 320px cap */ width: max-content; /* the content sets the width, not the trigger's host */ min-width: 200px; max-width: min(320px, calc(100vw - var(--lb-size-4x))); /* 320 design-intent cap; never wider than the viewport minus a size-2x gutter per side */ background: var(--lb-surface-bg-overlay); border: var(--lb-border-width-thin) solid var(--lb-surface-border-overlay); border-radius: var(--lb-radius-overlay); box-shadow: var(--lb-shadow-dropdown); font-family: var(--lb-t-body-s-font-family); font-size: var(--lb-t-body-s-font-size); color: var(--lb-fg-default); animation: var(--_lb-overlay-motion, lb-popover-in) var(--lb-animation-dur-fast) var(--lb-animation-ease-ui); }
 /* Fade-in only — don't animate transform. Position variants (--bottom, --top, etc.)
    set their own translate() for centering; animating transform here would override
    that centering during the 120ms animation, causing the popover to snap on open. */
@@ -3269,6 +3420,7 @@ button.lb-select { display: flex; align-items: center; gap: var(--lb-size-2x); t
   width: max-content; /* one line until the cap — the bubble sits in a trigger-sized wrap */
   max-width: 15rem; /* design-intent: tooltip line-length cap */
   white-space: normal;
+  overflow-wrap: anywhere; /* a long path or URL wraps inside the cap */
   text-align: center;
   opacity: 0;
   visibility: hidden;
@@ -3416,7 +3568,9 @@ button.lb-select { display: flex; align-items: center; gap: var(--lb-size-2x); t
    L2/L3 tokens only — no media-specific tokens (PLUGIN-HANDOFF 12).
    ═══════════════════════════════════════════════════════════ */
 
-.lb-media { container-type: inline-size; display: flex; flex-direction: column; gap: var(--lb-size-3x); background: var(--lb-surface-bg-elevated); border: var(--lb-border-width-thin) solid var(--lb-surface-border-elevated); border-radius: var(--lb-radius-overlay); padding: var(--lb-size-3x) var(--lb-size-4x); font-family: var(--lb-t-body-m-font-family); }
+/* --lb-media-btn: the player's button size, 40px, 48px on touch screens
+   (see the touch-target block below). */
+.lb-media { --lb-media-btn: var(--lb-size-10x); container-type: inline-size; display: flex; flex-direction: column; gap: var(--lb-size-3x); background: var(--lb-surface-bg-elevated); border: var(--lb-border-width-thin) solid var(--lb-surface-border-elevated); border-radius: var(--lb-radius-overlay); padding: var(--lb-size-3x) var(--lb-size-4x); font-family: var(--lb-t-body-m-font-family); }
 .lb-media--audio audio { display: none; } /* native chrome hidden; we drive it */
 
 /* Optional now-playing block — cover art + title/artist. Opt-in: only
@@ -3453,24 +3607,30 @@ button.lb-select { display: flex; align-items: center; gap: var(--lb-size-2x); t
 .lb-media__marquee--revealing .lb-media__marquee-text { transform: translateX(var(--lb-title-shift, 0)); }
 .lb-media__marquee--returning .lb-media__marquee-text { transform: translateX(0); }
 @media (prefers-reduced-motion: reduce) { .lb-media__marquee-text { transition: none; } }
-.lb-media__artist { font-family: var(--lb-t-body-s-font-family); font-size: var(--lb-t-body-s-font-size); color: var(--lb-fg-muted); }
+.lb-media__artist { overflow-wrap: anywhere; font-family: var(--lb-t-body-s-font-family); font-size: var(--lb-t-body-s-font-size); color: var(--lb-fg-muted); }
 
 .lb-media__controls { display: flex; align-items: center; gap: var(--lb-size-2x); }
 
 .lb-media__time { font-family: var(--lb-t-body-s-font-family); font-size: var(--lb-t-body-s-font-size); color: var(--lb-fg-muted); font-variant-numeric: tabular-nums; min-width: var(--lb-size-12x); text-align: center; flex: none; }
 
-/* Speed control — a small ghost pill showing the current rate ("1×"); the
-   controller cycles the rate on click. Text, not an icon, so it sizes to
-   fit "1.75×". */
-.lb-media__speed { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: var(--lb-size-12x); height: var(--lb-size-8x); padding: 0 var(--lb-size-2x); border: none; border-radius: var(--lb-radius-interactive); background: var(--lb-action-bg-ghost-default); color: var(--lb-action-fg-ghost-default); font-family: var(--lb-t-body-s-font-family); font-size: var(--lb-t-body-s-font-size); font-weight: var(--lb-t-label-m-font-weight); font-variant-numeric: tabular-nums; cursor: pointer; transition: background-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui); }
-.lb-media__speed:hover { background: var(--lb-action-bg-ghost-hover); }
-.lb-media__speed:focus-visible { outline: var(--lb-border-width-medium) solid var(--lb-border-focus); outline-offset: var(--lb-size-0-5x); }
+/* Speed control: shows the current rate ("1×") and the controller
+   cycles it on click. It is a ghost small button, `lb-btn lb-btn--ghost
+   lb-btn--small lb-media__speed` (the video quality trigger takes the
+   same classes). The hook keeps a 48px minimum and equal-width digits so
+   the label holds still as the rate cycles. Bare markup without the
+   button classes keeps the old pill (:not(.lb-btn)). */
+.lb-media__speed { flex: none; min-width: var(--lb-size-12x); font-variant-numeric: tabular-nums; }
+.lb-media__speed:not(.lb-btn) { display: inline-flex; align-items: center; justify-content: center; height: var(--lb-size-8x); padding: 0 var(--lb-size-2x); border: none; border-radius: var(--lb-radius-interactive); background: var(--lb-action-bg-ghost-default); color: var(--lb-action-fg-ghost-default); font-family: var(--lb-t-body-s-font-family); font-size: var(--lb-t-body-s-font-size); font-weight: var(--lb-t-label-m-font-weight); cursor: pointer; transition: background-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui); }
+.lb-media__speed:not(.lb-btn):hover { background: var(--lb-action-bg-ghost-hover); }
+.lb-media__speed:not(.lb-btn):focus-visible { outline: var(--lb-border-width-medium) solid var(--lb-border-focus); outline-offset: var(--lb-size-0-5x); }
 
 
 /* Scrubber + volume share the same rail/fill structure. The native
    range input sits transparent on top for keyboard + drag; the visible
    rail/fill below is painted from the media events. */
-.lb-media__scrubber { position: relative; flex: 1 1 auto; display: flex; align-items: center; height: var(--lb-size-5x); min-width: var(--lb-size-16x); }
+/* The scrubber strip is the touch target, 24px tall (WCAG 2.5.8); the
+   painted rail inside it stays thin. */
+.lb-media__scrubber { position: relative; flex: 1 1 auto; display: flex; align-items: center; height: var(--lb-size-6x); min-width: var(--lb-size-16x); }
 .lb-media__volume   { position: relative; flex: none; width: var(--lb-size-24x); display: flex; align-items: center; height: var(--lb-size-5x); }
 
 .lb-media__rail { position: absolute; left: 0; right: 0; height: var(--lb-border-width-action); background: var(--lb-border-muted); border-radius: var(--lb-radius-full); overflow: hidden; pointer-events: none; }
@@ -3534,6 +3694,7 @@ button.lb-select { display: flex; align-items: center; gap: var(--lb-size-2x); t
   /* video top bar (like/dislike · utility actions) wraps too instead of
      pushing the actions cluster out of the frame on very narrow players */
   .lb-media__top { flex-wrap: wrap; }
+
 }
 /* The same 2 rows on a wider player whose controls don't fit 1 row.
    How wide 1 row must be depends on which controls a page includes and
@@ -3564,13 +3725,16 @@ button.lb-select { display: flex; align-items: center; gap: var(--lb-size-2x); t
    reason — only the hit area grows. */
 @media (pointer: coarse) {
   .lb-media .lb-icon-btn--medium { width: var(--lb-size-12x); height: var(--lb-size-12x); }
+  .lb-media { --lb-media-btn: var(--lb-size-12x); }
 }
 
 /* Card / now-playing layout — apply .lb-media--card. Large cover on top,
    centred title + artist, scrubber spanning a row, then current time
    (left) · play (centre) · total time (right). Same markup + controls as
    any player; only the arrangement changes (via order + flex). */
-.lb-media--card { text-align: center; }
+/* position: relative anchors the now-actions cluster (absolute, top
+   right) to the card; without it the cluster sat at the page corner. */
+.lb-media--card { position: relative; text-align: center; }
 .lb-media--card .lb-media__now { flex-direction: column; align-items: center; text-align: center; gap: var(--lb-size-3x); }
 .lb-media--card .lb-media__art { width: 100%; max-width: 220px; /* design-intent: media card art square cap */ height: auto; aspect-ratio: 1 / 1; }
 /* Art ratio modifiers on the root — same ratio set as .lb-card__media--*
@@ -3607,7 +3771,7 @@ button.lb-select { display: flex; align-items: center; gap: var(--lb-size-2x); t
    scrims: translucent bg-overlay pill, inverse-strong icons. */
 .lb-media--card .lb-media__now-actions { position: absolute; top: var(--lb-size-2x); right: var(--lb-size-2x); margin: 0; z-index: 3; padding: var(--lb-size-0-5x); border-radius: var(--lb-radius-full); background: color-mix(in srgb, var(--lb-bg-overlay) 55%, transparent); }
 .lb-media--card .lb-media__now-actions .lb-icon-btn { color: var(--lb-fg-inverse-strong); background: transparent; border-color: transparent; }
-.lb-media--card .lb-media__now-actions .lb-icon-btn:hover { background: color-mix(in srgb, var(--lb-fg-inverse-strong) 20%, transparent); }
+.lb-media--card .lb-media__now-actions .lb-icon-btn:hover:not(:disabled):not([aria-disabled="true"]) { background: color-mix(in srgb, var(--lb-fg-inverse-strong) 20%, transparent); color: var(--lb-fg-inverse-strong); }
 .lb-media--card .lb-media__now-actions .lb-menu-wrapper { --lb-menu-align: end; }
 
 /* Compact layout — apply .lb-media--compact. Play button overlays the
@@ -3638,11 +3802,15 @@ button.lb-select { display: flex; align-items: center; gap: var(--lb-size-2x); t
    bg, matching the music player's playlist. */
 .lb-media--video .lb-media__stage { position: relative; overflow: hidden; background: var(--lb-bg-overlay); }
 .lb-media--video video { display: block; width: 100%; height: auto; }
-.lb-media--video .lb-media__controls { position: absolute; left: 0; right: 0; bottom: 0; padding: var(--lb-size-6x) var(--lb-size-3x) var(--lb-size-3x); background: linear-gradient(to top, color-mix(in srgb, var(--lb-bg-overlay) 88%, transparent), transparent); transition: opacity var(--lb-animation-dur-slow) var(--lb-animation-ease-ui); }
+/* Scrim: at least 70% overlay wherever controls and time sit, fading to
+   clear only across the top padding. 70% keeps the 14px time 6.5:1 on a
+   white frame (60% is the 4.5:1 floor); the old even fade was about 27%
+   at the time's height, 2:1 on a light poster. */
+.lb-media--video .lb-media__controls { position: absolute; left: 0; right: 0; bottom: 0; padding: var(--lb-size-6x) var(--lb-size-3x) var(--lb-size-3x); background: linear-gradient(to top, color-mix(in srgb, var(--lb-bg-overlay) 85%, transparent), color-mix(in srgb, var(--lb-bg-overlay) 70%, transparent) calc(100% - var(--lb-size-6x)), transparent); transition: opacity var(--lb-animation-dur-slow) var(--lb-animation-ease-ui); }
 /* Top bar — mirrors the bottom scrim. Two slots: left (like/dislike) and
    right (speed, share, more). Children must explicitly opt into pointer
    events so the underlying video can still be clicked through the gaps. */
-.lb-media--video .lb-media__top { position: absolute; left: 0; right: 0; top: 0; padding: var(--lb-size-3x) var(--lb-size-3x) var(--lb-size-6x); display: flex; justify-content: space-between; align-items: center; gap: var(--lb-size-2x); background: linear-gradient(to bottom, color-mix(in srgb, var(--lb-bg-overlay) 80%, transparent), transparent); transition: opacity var(--lb-animation-dur-slow) var(--lb-animation-ease-ui); pointer-events: none; }
+.lb-media--video .lb-media__top { position: absolute; left: 0; right: 0; top: 0; padding: var(--lb-size-3x) var(--lb-size-3x) var(--lb-size-6x); display: flex; justify-content: space-between; align-items: center; gap: var(--lb-size-2x); background: linear-gradient(to bottom, color-mix(in srgb, var(--lb-bg-overlay) 85%, transparent), color-mix(in srgb, var(--lb-bg-overlay) 70%, transparent) calc(100% - var(--lb-size-6x)), transparent); transition: opacity var(--lb-animation-dur-slow) var(--lb-animation-ease-ui); pointer-events: none; }
 .lb-media--video .lb-media__top > * { pointer-events: auto; }
 .lb-media__top-left, .lb-media__top-right { display: flex; align-items: center; gap: var(--lb-size-1x); }
 /* Active reaction (like / dislike) — accent the icon. */
@@ -3669,18 +3837,152 @@ button.lb-select { display: flex; align-items: center; gap: var(--lb-size-2x); t
 .lb-media__skip-fb-icon svg { width: 100%; height: 100%; }
 .lb-media--rewinding .lb-media__skip-fb--left,
 .lb-media--ffwding   .lb-media__skip-fb--right { opacity: 1; }
-/* light controls over the scrim */
+/* light controls over the scrim. The scoped hovers (here, the video card
+   now-actions, the phone disc and the media card actions) carry the
+   variant's :not(:disabled):not([aria-disabled]) guard so they outrank
+   .lb-icon-btn--ghost:hover (0,4,0); with fewer parts they lost and the
+   icon fell to the page's ghost colour, dark on the scrim in light themes. */
 .lb-media--video .lb-icon-btn { color: var(--lb-fg-inverse-strong); background: transparent; border-color: transparent; }
-.lb-media--video .lb-icon-btn:hover { background: color-mix(in srgb, var(--lb-fg-inverse-strong) 20%, transparent); }
+.lb-media--video .lb-icon-btn:hover:not(:disabled):not([aria-disabled="true"]) { background: color-mix(in srgb, var(--lb-fg-inverse-strong) 20%, transparent); color: var(--lb-fg-inverse-strong); }
+/* Menu triggers (captions picker, ⋮) take the same round, see-through
+   hover as the other video buttons, not the page's grey menu chip. */
+.lb-media--video .lb-menu__trigger.lb-icon-btn { border-radius: var(--lb-radius-full); color: var(--lb-fg-inverse-strong); }
+.lb-media--video .lb-menu__trigger.lb-icon-btn:hover:not(:disabled) { background-color: color-mix(in srgb, var(--lb-fg-inverse-strong) 20%, transparent); color: var(--lb-fg-inverse-strong); }
 .lb-media--video .lb-media__time { color: var(--lb-fg-inverse-strong); }
-.lb-media--video .lb-media__speed { color: var(--lb-fg-inverse-strong); background: color-mix(in srgb, var(--lb-fg-inverse-strong) 16%, transparent); }
-.lb-media--video .lb-media__speed:hover { background: color-mix(in srgb, var(--lb-fg-inverse-strong) 28%, transparent); }
-.lb-media--video .lb-media__rail { background: color-mix(in srgb, var(--lb-fg-inverse-strong) 30%, transparent); }
+.lb-media--video .lb-media__speed:not(.lb-btn) { color: var(--lb-fg-inverse-strong); background: color-mix(in srgb, var(--lb-fg-inverse-strong) 16%, transparent); }
+.lb-media--video .lb-media__speed:not(.lb-btn):hover { background: color-mix(in srgb, var(--lb-fg-inverse-strong) 28%, transparent); }
+/* Ghost text buttons on the picture (speed, quality) match the icon
+   buttons beside them: light text, no fill at rest, the 20% light hover
+   and a round shape (outranks the menu trigger's 4px chip and dark
+   text). Scoped to the 2 bars so a playlist under the picture keeps the
+   page colours. */
+.lb-media--video :is(.lb-media__top, .lb-media__controls) .lb-btn--ghost { color: var(--lb-fg-inverse-strong); background: transparent; border-color: transparent; border-radius: var(--lb-radius-full); }
+.lb-media--video :is(.lb-media__top, .lb-media__controls) .lb-btn--ghost:hover:not(:disabled):not([aria-disabled="true"]) { background: color-mix(in srgb, var(--lb-fg-inverse-strong) 20%, transparent); color: var(--lb-fg-inverse-strong); }
+.lb-media--video .lb-media__rail { height: var(--lb-size-1x); background: color-mix(in srgb, var(--lb-fg-inverse-strong) 30%, transparent); }
 .lb-media--video .lb-media__buffered { background: color-mix(in srgb, var(--lb-fg-inverse-strong) 45%, transparent); }
+/* Thumb over footage: a plain light dot, 12px at rest and 16px while it
+   is held. It always sits on the scrim (70% or more overlay), where the
+   light dot is over 6:1, so it needs no ring and no theme accent (a dark
+   accent on the dark scrim is about 2:1). Keyboard focus keeps the
+   shared ring (.lb-media__range:focus-visible). */
+.lb-media--video .lb-media__range::-webkit-slider-thumb { width: var(--lb-size-3x); height: var(--lb-size-3x); background: var(--lb-fg-inverse-strong); transition: width var(--lb-animation-dur-fast) var(--lb-animation-ease-ui), height var(--lb-animation-dur-fast) var(--lb-animation-ease-ui), box-shadow var(--lb-animation-dur-fast) var(--lb-animation-ease-ui); }
+.lb-media--video .lb-media__range::-moz-range-thumb { width: var(--lb-size-3x); height: var(--lb-size-3x); background: var(--lb-fg-inverse-strong); transition: width var(--lb-animation-dur-fast) var(--lb-animation-ease-ui), height var(--lb-animation-dur-fast) var(--lb-animation-ease-ui), box-shadow var(--lb-animation-dur-fast) var(--lb-animation-ease-ui); }
+.lb-media--video .lb-media__range:active::-webkit-slider-thumb { width: var(--lb-size-4x); height: var(--lb-size-4x); }
+.lb-media--video .lb-media__range:active::-moz-range-thumb { width: var(--lb-size-4x); height: var(--lb-size-4x); }
 /* idle: hide controls + top bar + cursor during playback */
 .lb-media--video.lb-media--idle { cursor: none; }
 .lb-media--video.lb-media--idle .lb-media__controls,
 .lb-media--video.lb-media--idle .lb-media__top { opacity: 0; pointer-events: none; }
+/* The phone band's controls opt back into pointer events one by one,
+   so they opt out again while hidden. */
+.lb-media--video.lb-media--idle .lb-media__controls > * { pointer-events: none; }
+/* A keyboard-focused control is never hidden (WCAG 2.4.7). LB.Media
+   also wakes the bar on focus; this is the backstop. */
+.lb-media--video.lb-media--idle:has(.lb-media__controls :focus-visible) .lb-media__controls,
+.lb-media--video.lb-media--idle:has(.lb-media__top :focus-visible) .lb-media__top { opacity: 1; }
+/* The phone band's progress line shows while the controls are hidden
+   (drawn in the band's container block below). */
+.lb-media--video.lb-media--idle .lb-media__stage::after { opacity: 1; }
+/* Loading: while the video waits for data (LB.Media adds --waiting), a
+   ring turns around the play button, the centre disc on phones. The
+   .lb-spinner ring and speeds. A loading ring is a shape, not a corner
+   style, so it is always round (50%, as .lb-spinner): with the theme's
+   --lb-radius-full a square theme turned it into a spinning straight
+   line. The button under it still follows the theme. */
+.lb-media--video [data-lb-media-playpause] { position: relative; }
+.lb-media--video.lb-media--waiting [data-lb-media-playpause]::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: var(--lb-border-width-medium) solid transparent; border-top-color: var(--lb-fg-inverse-strong); animation: lb-spin 0.65s linear infinite; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .lb-media--video.lb-media--waiting [data-lb-media-playpause]::after { animation-duration: 2.4s; }
+}
+[data-lb-motion="off"] .lb-media--video.lb-media--waiting [data-lb-media-playpause]::after { animation-duration: 2.4s; }
+/* Forced colours drop the scrims (gradients) and paint backgrounds as
+   the page colour. The bars get a plain Canvas ground, the phone band
+   sits back at the bottom with play in its row, and the scrubber, thumb
+   and progress line take system colours. */
+@media (forced-colors: active) {
+  .lb-media.lb-media--video .lb-media__controls,
+  .lb-media.lb-media--video .lb-media__top { background-color: Canvas; }
+  .lb-media__rail { forced-color-adjust: none; background: GrayText; }
+  .lb-media__buffered { display: none; }
+  .lb-media__fill,
+  .lb-media--video .lb-media__stage::after { forced-color-adjust: none; background: Highlight; }
+  .lb-media .lb-media__range { forced-color-adjust: none; }
+  .lb-media .lb-media__range::-webkit-slider-thumb { background: ButtonText; border: var(--lb-border-width-medium) solid Canvas; }
+  .lb-media .lb-media__range::-moz-range-thumb { background: ButtonText; border: var(--lb-border-width-medium) solid Canvas; }
+  .lb-media .lb-media__range:focus-visible { outline: var(--lb-border-width-medium) solid Highlight; outline-offset: var(--lb-size-0-5x); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-media--video .lb-media__controls,
+  .lb-media--video .lb-media__top,
+  .lb-media--video .lb-media__stage::after { transition: none; }
+}
+
+@container (max-width: 480px) {
+  /* Video band (phones). One row of buttons with the time as a single
+     "0:12 / 2:19" label, and the scrubber on its own full-width line along
+     the bottom, instead of the 2 rows above (116px on touch, two thirds
+     of a phone's picture). The controls box covers the whole picture and
+     lets pointer events through, so its rows sit at the bottom and the
+     play button can centre in the picture; --lb-media-band is the band's
+     height: a gap, the button row and the 24px scrubber strip. The scrim
+     is 70% or more over the band and fades out over the gap and 24px
+     above it. */
+  .lb-media--video .lb-media__controls { --lb-media-band: calc(var(--lb-size-2x) + var(--lb-media-btn) + var(--lb-size-6x)); top: 0; align-content: flex-end; row-gap: 0; padding: 0 var(--lb-size-3x); pointer-events: none; background: linear-gradient(to top, color-mix(in srgb, var(--lb-bg-overlay) 85%, transparent), color-mix(in srgb, var(--lb-bg-overlay) 70%, transparent) calc(var(--lb-media-band) - var(--lb-size-2x)), transparent calc(var(--lb-media-band) + var(--lb-size-6x))); }
+  .lb-media--video .lb-media__controls > * { order: 0; margin-block-end: 0; pointer-events: auto; }
+  .lb-media--video .lb-media__controls:has(> .lb-media__scrubber)::after { content: none; }
+  .lb-media--video .lb-media__controls > .lb-media__scrubber { order: 1; flex: 1 0 100%; }
+  .lb-media--video .lb-media__controls > :has(+ [data-lb-media-current]) { margin-inline-end: 0; }
+  .lb-media--video .lb-media__controls > :is([data-lb-media-current], [data-lb-media-duration]) { min-width: 0; text-align: start; }
+  /* "/" joins the 2 times into 1 label; empty alt text, so a screen
+     reader does not say "slash". The label then pushes the rest right. */
+  .lb-media--video .lb-media__controls > [data-lb-media-duration] { margin-inline-start: calc(var(--lb-size-1x) - var(--lb-size-2x)); margin-inline-end: auto; }
+  .lb-media--video .lb-media__controls > [data-lb-media-duration]::before { content: "/\00a0"; content: "/\00a0" / ""; }
+  .lb-media--video .lb-media__controls:not(:has(> [data-lb-media-duration])) > [data-lb-media-current] { margin-inline-end: auto; }
+  /* Crowded rows (many buttons, long times, very narrow players): LB.Media
+     adds --tight-1 to drop the total time, then --tight-2 to drop both
+     times, then --tight-3 to drop mute (thumbnail-size players), when
+     the row would otherwise wrap. The buttons then sit right. */
+  .lb-media--tight-1 .lb-media__controls > [data-lb-media-duration],
+  .lb-media--tight-2 .lb-media__controls > [data-lb-media-current],
+  .lb-media--tight-3 .lb-media__controls > [data-lb-media-mute] { display: none; }
+  .lb-media--tight-1 .lb-media__controls > [data-lb-media-current] { margin-inline-end: auto; }
+  .lb-media--tight-2 .lb-media__controls { justify-content: flex-end; }
+  /* Top bar: 1 row of 32px buttons with 20px icons and slimmer pills, so
+     on a short 16:9 picture it leaves room for the play disc (2 rows of
+     40px buttons took 116px of a 190px picture). When even that row
+     does not fit, LB.Media adds --top-tight and the left group (like /
+     dislike in the demo) leaves the picture, as on YouTube's phone
+     player. */
+  .lb-media--video .lb-media__top { flex-wrap: nowrap; padding: var(--lb-size-2x) var(--lb-size-3x) var(--lb-size-6x); }
+  .lb-media--video .lb-media__top .lb-icon-btn { width: var(--lb-size-8x); height: var(--lb-size-8x); }
+  .lb-media--video .lb-media__top .lb-icon-btn > svg,
+  .lb-media--video .lb-media__top .lb-icon-btn__icon { width: var(--lb-size-5x); height: var(--lb-size-5x); }
+  .lb-media--video .lb-media__top .lb-media__speed { min-width: var(--lb-size-8x); }
+  .lb-media--top-tight .lb-media__top-left { display: none; }
+  .lb-media--top-tight .lb-media__top { justify-content: flex-end; }
+  /* Play leaves the band for a 48px disc centred in the picture above
+     it, the shape phone players share (YouTube, iOS, Android). It is the
+     same button moved, so there is no second play control. A dark
+     backing keeps it readable on a white frame. It sits at the
+     picture's true centre, moved up only as far as it must to keep 4px
+     clear of the band, and down to keep clear of a top bar's controls
+     (LB.Media sets --lb-media-top to the bar's height). A picture too
+     short for both gets --no-disc (below). */
+  .lb-media--video .lb-media__controls > [data-lb-media-playpause] { position: absolute; left: 50%; top: clamp(calc(var(--lb-media-top, 0px) + var(--lb-size-6x) + var(--lb-size-1x)), 50%, calc(100% - var(--lb-media-band) - var(--lb-size-6x) - var(--lb-size-1x))); translate: -50% -50%; width: var(--lb-size-12x); height: var(--lb-size-12x); background: color-mix(in srgb, var(--lb-bg-overlay) 70%, transparent); }
+  .lb-media--video .lb-media__controls > [data-lb-media-playpause]:hover:not(:disabled):not([aria-disabled="true"]) { background: color-mix(in srgb, var(--lb-bg-overlay) 85%, transparent); }
+  /* A picture too short for the disc between the top bar and the band
+     (LB.Media adds --no-disc): play goes back to the start of the row. */
+  .lb-media--no-disc .lb-media__controls > [data-lb-media-playpause] { position: relative; top: auto; left: auto; translate: none; width: var(--lb-media-btn); height: var(--lb-media-btn); background: transparent; }
+  .lb-media--no-disc .lb-media__controls > [data-lb-media-playpause]:hover:not(:disabled):not([aria-disabled="true"]) { background: color-mix(in srgb, var(--lb-fg-inverse-strong) 20%, transparent); }
+  /* While the controls are hidden, a thin progress line stays along the
+     bottom edge. LB.Media keeps --lb-media-progress (0 to 1) current. */
+  .lb-media--video .lb-media__stage::after { content: ""; position: absolute; left: 0; bottom: 0; width: calc(var(--lb-media-progress, 0) * 100%); height: var(--lb-size-1x); background: var(--lb-bg-accent-value); opacity: 0; pointer-events: none; transition: opacity var(--lb-animation-dur-slow) var(--lb-animation-ease-ui); }
+  @media (forced-colors: active) {
+    .lb-media--video .lb-media__controls { top: auto; padding-top: var(--lb-size-2x); }
+    .lb-media--video .lb-media__controls > [data-lb-media-playpause] { position: relative; top: auto; left: auto; translate: none; width: var(--lb-media-btn); height: var(--lb-media-btn); }
+    .lb-media--video .lb-media__stage::after { background: Highlight; }
+  }
+}
 /* Native subtitle cue styling — light text on a translucent dark pill
    so it reads on any footage. Uses existing tokens via color-mix. */
 .lb-media--video video::cue { background: color-mix(in srgb, var(--lb-bg-overlay) 75%, transparent); color: var(--lb-fg-inverse-strong); font-family: var(--lb-t-body-m-font-family); font-size: var(--lb-t-body-m-font-size); line-height: var(--lb-t-body-m-line-height); }
@@ -4297,9 +4599,9 @@ button.lb-select { display: flex; align-items: center; gap: var(--lb-size-2x); t
 .lb-datepicker__select-option { padding: var(--lb-size-1x) var(--lb-size-2x); font-size: var(--lb-t-body-s-font-size); color: var(--lb-fg-default); cursor: pointer; transition: background var(--lb-animation-dur-fast) var(--lb-animation-ease-ui); }
 .lb-datepicker__select-option:hover { background: var(--lb-action-bg-ghost-hover); }
 .lb-datepicker__select-option--selected { font-weight: var(--lb-font-weight-semibold); color: var(--lb-fg-accent); }
-.lb-datepicker__nav-btn { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; border-radius: 50%; border: none; background: none; color: var(--lb-fg-default); cursor: pointer; flex-shrink: 0; padding: var(--lb-size-2x); transition: background-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui); }
-.lb-datepicker__nav-btn:hover { background: var(--lb-action-bg-ghost-hover); }
-.lb-datepicker__nav-btn:focus-visible { outline: var(--lb-border-width-medium) solid var(--lb-border-focus); outline-offset: var(--lb-size-0-5x); }
+/* Prev / next arrows: lb.js builds them as small ghost icon buttons
+   (same as the calendar's). .lb-datepicker__nav-btn stays on them as a
+   hook only, with no styling of its own. */
 .lb-datepicker__weekday { font-family: var(--lb-t-body-xs-font-family); font-size: var(--lb-t-body-xs-font-size); font-weight: var(--lb-t-body-xs-font-weight); color: var(--lb-fg-muted); text-align: center; padding-bottom: var(--lb-size-2x); width: var(--lb-size-10x); }
 .lb-datepicker__cell { padding: var(--lb-size-0-5x); text-align: center; }
 .lb-datepicker__day { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--lb-radius-field); border: none; background: none; font-family: var(--lb-t-body-m-font-family); font-size: var(--lb-t-body-m-font-size); font-weight: var(--lb-t-body-m-font-weight); color: var(--lb-fg-default); cursor: pointer; transition: background-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui), color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui); line-height: 1; }
@@ -4479,17 +4781,62 @@ button.lb-select { display: flex; align-items: center; gap: var(--lb-size-2x); t
 .lb-toast--success .lb-toast__icon { color: var(--lb-fg-success); }
 .lb-toast--warning .lb-toast__icon { color: var(--lb-fg-warning); }
 .lb-toast--danger  .lb-toast__icon { color: var(--lb-fg-danger); }
-.lb-toast__body   { flex: 1; color: var(--lb-fg-default); }
+/* min-width: 0 lets the body shrink below its longest word, and
+   overflow-wrap breaks a word with no break points (a file path, a URL,
+   a hash), so a long message wraps inside the toast instead of pushing
+   the close and the action out of it. */
+.lb-toast__body   { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--lb-fg-default); }
+/* Layout: the icon, the first line of text, the action and the close
+   share one 24px top row in every variant, and the close stays top
+   right however long the message is. The message and the action sit in
+   .lb-toast__content, a wrapping row: the action stays beside a message
+   that fits on one line next to it and moves under it, aligned right,
+   when the message needs the width (the Spectrum toast pattern). The
+   body takes its one-line width as its flex basis, so a longer message
+   forces the wrap. Its top padding centres the first text line on the
+   24px row. */
+.lb-toast__content { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--lb-size-3x); }
+.lb-toast__content > .lb-toast__body { flex: 1 1 auto; }
+.lb-toast__content > .lb-toast__action { margin-inline-start: auto; }
+/* Stacked: lb.js sets .lb-toast--stacked when the action wrapped under
+   the message. The action then takes its own row: the full row-gap
+   above it and the toast's full padding below (no negative margin), and
+   its right edge on the toast's content edge, under the close (it
+   reaches across the close's 24px column and the 12px gap). The body
+   keeps the whole first row, so the action never wraps back up. */
+.lb-toast--stacked .lb-toast__content > .lb-toast__body { flex-basis: 100%; }
+.lb-toast--stacked .lb-toast__content > .lb-toast__action { margin-block: 0; margin-inline-end: calc(-1 * (var(--lb-size-6x) + var(--lb-size-3x))); }
+.lb-toast__body { padding-block-start: max(0px, calc((var(--lb-size-6x) - 1lh) / 2)); }
 .lb-toast__title  { font-weight: var(--lb-font-weight-semibold); display: block; margin-bottom: 0.1em; }
-.lb-toast__close  { background: none; border: none; padding: 0; cursor: pointer; color: var(--lb-fg-muted); display: flex; flex-shrink: 0; }
-.lb-toast__close:hover { color: var(--lb-fg-default); }
-.lb-toast__close:focus-visible { outline: var(--lb-border-width-medium) solid var(--lb-border-focus); outline-offset: var(--lb-size-0-5x); border-radius: var(--lb-radius-2); }
+/* Line limit (LB.ToastManager lines option): the message ends with "…"
+   after --_lb-toast-lines lines. When the text is really cut, lb.js
+   shows a "Show more" button (.lb-toast__more, a small subtle link) that
+   opens the whole message (.lb-toast--expanded) and turns into "Show
+   less" (the Atlassian flag pattern: opening is always a visible,
+   deliberate control, never hover). It starts the row under the message,
+   with the action on the right of the same row. The text stays in the
+   DOM, so screen readers always hear all of it. */
+.lb-toast--clamp .lb-toast__message { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--_lb-toast-lines); line-clamp: var(--_lb-toast-lines); overflow: hidden; }
+.lb-toast--expanded .lb-toast__message { display: block; -webkit-line-clamp: none; line-clamp: none; overflow: visible; }
+.lb-toast__more { align-self: center; }
+/* Close: a small ghost icon button (32px box, 16px glyph). The negative
+   margin lets the 32px target sit in the toast's 24px row, so the toast
+   keeps its height and the glyph stays centred on the status icon. */
+.lb-toast__close.lb-icon-btn { margin: calc(-1 * var(--lb-size-1x)); }
+/* Bare .lb-toast__close from older markup keeps its own look. */
+.lb-toast__close:not(.lb-icon-btn)  { background: none; border: none; padding: 0; cursor: pointer; color: var(--lb-fg-muted); display: flex; flex-shrink: 0; }
+.lb-toast__close:not(.lb-icon-btn):hover { color: var(--lb-fg-default); }
+.lb-toast__close:not(.lb-icon-btn):focus-visible { outline: var(--lb-border-width-medium) solid var(--lb-border-focus); outline-offset: var(--lb-size-0-5x); border-radius: var(--lb-radius-2); }
 
 /* ── Neutral toast — the actionable/undo flavor ──────────────
    A neutral event ("Moved to Archive", "3 items deleted") is not a
    status, and under the accent doctrine colour must carry information —
-   so this variant drops status colour and uses the plain elevated surface
-   instead. It follows the theme exactly like the status variants do:
+   so this variant drops status colour and uses the overlay surface
+   instead, the one every floating component (menu, popover, modal,
+   sheet, tooltip) sits on, so toasts and menus read as one family. On
+   the light theme the fill is lighter than the old grey and the border
+   a step darker, so the edge is crisp and the shadow reads as depth.
+   It follows the theme exactly like the status variants do:
    neutral and status toasts share one region and are frequently on screen
    together, so an inverted (dark-on-light) pill would read as a different
    component rather than a sibling. Slightly translucent with a backdrop
@@ -4497,22 +4844,24 @@ button.lb-select { display: flex; align-items: center; gap: var(--lb-size-2x); t
    blur is progressive enhancement, without support it is simply opaque.
    No icon slot: an icon here would imply a status. */
 .lb-toast--neutral {
-  background: color-mix(in srgb, var(--lb-surface-bg-elevated) 94%, transparent);
+  background: color-mix(in srgb, var(--lb-surface-bg-overlay) 94%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border-color: var(--lb-surface-border-elevated);
+  border-color: var(--lb-surface-border-overlay);
   border-radius: var(--lb-radius-overlay);
-  align-items: center;
 }
 
-/* ── Toast action — exactly one, never a filled button ───────
-   Styled from currentColor so one rule works on every variant: a quiet
-   chip on the toast's own ink. Deliberately not .lb-btn — a filled or
-   accented button in a transient surface pulls more attention than the
-   message it belongs to. */
-.lb-toast__action {
-  flex-shrink: 0;
-  align-self: center;
+/* ── Toast action — exactly one, a small secondary button ────
+   lb.js writes .lb-btn--secondary.lb-btn--small: outlined, never filled
+   or accented, so it does not pull more attention than the message. The
+   contrast holds on every toast tint in both themes. The negative block
+   margin lets the 32px button sit in the toast's 24px row, like the
+   close. */
+.lb-toast__action { flex-shrink: 0; }
+.lb-toast__action.lb-btn { margin-block: calc(-1 * var(--lb-size-1x)); }
+/* Bare .lb-toast__action from older markup keeps its own quiet chip,
+   styled from currentColor so it works on every variant. */
+.lb-toast__action:not(.lb-btn) {
   padding: var(--lb-size-1x) var(--lb-size-3x);
   background: color-mix(in srgb, currentColor 16%, transparent);
   border: var(--lb-border-width-thin) solid color-mix(in srgb, currentColor 42%, transparent);
@@ -4526,8 +4875,8 @@ button.lb-select { display: flex; align-items: center; gap: var(--lb-size-2x); t
   white-space: nowrap;
   transition: background-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui);
 }
-.lb-toast__action:hover { background: color-mix(in srgb, currentColor 28%, transparent); border-color: color-mix(in srgb, currentColor 60%, transparent); }
-.lb-toast__action:focus-visible {
+.lb-toast__action:not(.lb-btn):hover { background: color-mix(in srgb, currentColor 28%, transparent); border-color: color-mix(in srgb, currentColor 60%, transparent); }
+.lb-toast__action:not(.lb-btn):focus-visible {
   outline: var(--lb-border-width-medium) solid currentColor;
   outline-offset: var(--lb-size-0-5x);
 }
@@ -5218,6 +5567,7 @@ img.lb-list__icon--round { object-fit: cover; }
   min-width: 0;
 }
 .lb-list__subtext {
+  overflow-wrap: anywhere;
   font-size: var(--lb-t-caption-m-font-size);
   line-height: var(--lb-t-caption-m-line-height);
   color: var(--lb-fg-muted);
@@ -6141,64 +6491,19 @@ img.lb-list__icon--round { object-fit: cover; }
   outline-offset: var(--lb-size-1x);
 }
 
-.lb-color-picker__eyedropper {
-  flex-shrink: 0;
-  width: 2rem;
-  height: 2rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
-  border: var(--lb-border-width-thin) solid var(--lb-surface-border-default);
-  border-radius: var(--lb-radius-field);
-  color: var(--lb-fg-muted);
-  cursor: pointer;
-  padding: 0;
-}
-.lb-color-picker__eyedropper:hover { color: var(--lb-fg-default); border-color: var(--lb-field-border-hover); }
-.lb-color-picker__eyedropper:focus-visible { outline: var(--lb-border-width-medium) solid var(--lb-border-focus); outline-offset: var(--lb-size-0-5x); }
-.lb-color-picker__eyedropper [data-lb-icon] { width: 1rem; height: 1rem; display: inline-flex; }
-.lb-color-picker__eyedropper [data-lb-icon] svg { width: 100%; height: 100%; }
+/* The eyedropper is a secondary small Icon Button (.lb-icon-btn
+   --secondary --small), so .lb-color-picker__eyedropper is a hook class
+   only and draws nothing of its own. */
 
-/* Output row — vertical stack: format toggle on top, the matching
-   input row below. The toggle is a tight 3-up segmented control. */
+/* Output row — vertical stack: format switch on top, the matching
+   input row below. The switch is a small Segmented Control
+   (.lb-segmented --sm) and only keeps its own width here. */
 .lb-color-picker__output {
   display: flex;
   flex-direction: column;
   gap: var(--lb-size-2x);
 }
-.lb-color-picker__format {
-  display: inline-flex;
-  align-self: flex-start;
-  background: var(--lb-bg-strong);
-  border-radius: var(--lb-radius-field);
-  padding: var(--lb-size-0-5x);
-  gap: var(--lb-size-0-5x);
-}
-.lb-color-picker__format-btn {
-  appearance: none;
-  background: none;
-  border: none;
-  padding: var(--lb-size-0-5x) var(--lb-size-2x);
-  font-family: var(--lb-t-label-s-font-family);
-  font-size: var(--lb-t-label-s-font-size);
-  font-weight: var(--lb-t-label-s-font-weight);
-  color: var(--lb-fg-muted);
-  border-radius: calc(var(--lb-radius-field) - 2px); /* design-intent: nest format button inside field radius */
-  cursor: pointer;
-  letter-spacing: 0.04em; /* design-intent: uppercase format button tracking */
-  line-height: 1.4;
-}
-.lb-color-picker__format-btn:hover { color: var(--lb-fg-default); }
-.lb-color-picker__format-btn:focus-visible {
-  outline: var(--lb-border-width-medium) solid var(--lb-border-focus);
-  outline-offset: var(--lb-size-0-5x);
-}
-.lb-color-picker__format-btn--active {
-  background: var(--lb-surface-bg-default);
-  color: var(--lb-fg-default);
-  box-shadow: var(--lb-shadow-1);
-}
+.lb-color-picker__format { align-self: flex-start; }
 
 .lb-color-picker__inputs { display: flex; flex-direction: column; gap: var(--lb-size-1x); }
 .lb-color-picker__hex-wrap { flex: 1; }
@@ -6316,6 +6621,13 @@ img.lb-list__icon--round { object-fit: cover; }
   font-family: var(--lb-t-body-s-font-family);
   font-size: var(--lb-t-body-xs-font-size);
   color: var(--lb-fg-muted);
+  container: lb-code-block-header / inline-size;
+}
+/* With buttons (32px small DS buttons) the strip keeps 4px around them:
+   41px high instead of 45, and the last pill sits 4px from the edge. */
+.lb-code-block__header:has(.lb-code-block__actions) {
+  padding-block: var(--lb-size-1x);
+  padding-right: var(--lb-size-1x);
 }
 /* Right side of the header strip — groups the language pill and the
    action row. Inline-flex so they sit side-by-side with a gap. */
@@ -6325,10 +6637,16 @@ img.lb-list__icon--round { object-fit: cover; }
   gap: var(--lb-size-2x);
 }
 
+/* A long filename shortens with an ellipsis so the buttons never leave
+   the strip. */
 .lb-code-block__title {
   font-weight: var(--lb-font-weight-medium);
   color: var(--lb-fg-default);
   font-family: var(--lb-typography-family-code);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .lb-code-block__lang {
   text-transform: uppercase;
@@ -6337,60 +6655,35 @@ img.lb-list__icon--round { object-fit: cover; }
   color: var(--lb-fg-muted);
   font-family: var(--lb-t-body-s-font-family);
 }
-/* Action row — Slice 6 expansion. Replaces the previous single Copy
-   button with a row of action buttons (Copy / Save / Open / Apply).
-   The `.lb-code-block__action` class carries the shared icon-button
-   styling; per-action classes (.lb-code-block__copy etc.) stay for
-   backwards-compatible CSS overrides. */
+/* Action row: Copy / Save / Open / Apply. lb.js writes small DS buttons
+   (.lb-btn--ghost, Apply .lb-btn--primary) with the icon in .lb-btn__icon.
+   .lb-code-block__action, .lb-code-block__copy etc. and
+   .lb-code-block__action--primary are hooks with no look of their own. */
 .lb-code-block__actions {
   display: inline-flex;
   align-items: center;
   gap: var(--lb-size-0-5x);
 }
-.lb-code-block__action {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--lb-size-1x);
-  background: none;
-  border: var(--lb-border-width-thin) solid transparent;
-  padding: var(--lb-size-0-5x) var(--lb-size-1-5x);
-  border-radius: var(--lb-radius-field);
-  color: var(--lb-fg-muted);
-  cursor: pointer;
-  font-family: var(--lb-t-body-s-font-family);
-  font-size: var(--lb-t-body-xs-font-size);
-  transition: color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui),
-              background-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui),
-              border-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui);
+/* Round 32px icon buttons (the small icon button's box and 16px icon),
+   label hidden, the aria-label still names them: always in the floating
+   bar, which sits on the code, and in headers narrower than 480px, where
+   4 labelled buttons do not fit. */
+.lb-code-block:not(:has(.lb-code-block__header)) .lb-code-block__action { width: 2rem; padding: 0; }
+.lb-code-block:not(:has(.lb-code-block__header)) .lb-code-block__action .lb-btn__icon { width: var(--lb-size-4x); height: var(--lb-size-4x); }
+.lb-code-block:not(:has(.lb-code-block__header)) .lb-code-block__action-label { display: none; }
+@container lb-code-block-header (max-width: 480px) {
+  .lb-code-block__action { width: 2rem; padding: 0; }
+  .lb-code-block__action .lb-btn__icon { width: var(--lb-size-4x); height: var(--lb-size-4x); }
+  .lb-code-block__action-label { display: none; }
 }
-.lb-code-block__action:hover {
-  color: var(--lb-fg-default);
-  background: var(--lb-action-bg-ghost-hover);
-}
-.lb-code-block__action:focus-visible {
-  outline: var(--lb-border-width-medium) solid var(--lb-border-focus);
-  outline-offset: var(--lb-size-0-5x);
-}
-.lb-code-block__action-icon { width: var(--lb-size-3-5x); height: var(--lb-size-3-5x); display: inline-flex; }
-.lb-code-block__action-icon svg { width: 100%; height: 100%; }
-.lb-code-block__copy--copied { color: var(--lb-fg-success); }
+/* Copied: green tick and label for 1.5s, also under the pointer (4 parts
+   to outrank the ghost hover rule). */
+.lb-code-block__action.lb-code-block__copy.lb-code-block__copy--copied,
+.lb-code-block__action.lb-code-block__copy.lb-code-block__copy--copied:hover { color: var(--lb-fg-success); }
 
-/* Apply gets primary treatment — it's the dev-surface "do the thing"
-   affordance; visually elevated above the secondary actions. */
-.lb-code-block__action--primary {
-  color: var(--lb-action-fg-primary-default);
-  background: var(--lb-action-bg-primary-default);
-}
-.lb-code-block__action--primary:hover {
-  color: var(--lb-action-fg-primary-default);
-  background: var(--lb-action-bg-primary-hover);
-}
-
-/* Legacy class still styled identically for any consumer that relied
-   on `.lb-code-block__copy` directly. New code uses `.lb-code-block
-   __action.lb-code-block__copy` — both selectors resolve to the same
-   look. */
-.lb-code-block__copy {
+/* Legacy: hand-written markup with a bare .lb-code-block__copy (no
+   .lb-btn) keeps its old look. */
+.lb-code-block__copy:not(.lb-btn) {
   display: inline-flex;
   align-items: center;
   gap: var(--lb-size-1x);
@@ -6404,16 +6697,17 @@ img.lb-list__icon--round { object-fit: cover; }
   font-size: var(--lb-t-body-xs-font-size);
   transition: color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui), background-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui), border-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui);
 }
-.lb-code-block__copy:hover {
+.lb-code-block__copy:not(.lb-btn):hover {
   color: var(--lb-fg-default);
   background: var(--lb-action-bg-ghost-hover);
 }
-.lb-code-block__copy:focus-visible {
+.lb-code-block__copy:not(.lb-btn):focus-visible {
   outline: var(--lb-border-width-medium) solid var(--lb-border-focus);
   outline-offset: var(--lb-size-0-5x);
 }
-.lb-code-block__copy [data-lb-icon] { width: var(--lb-size-3-5x); height: var(--lb-size-3-5x); display: inline-flex; }
-.lb-code-block__copy [data-lb-icon] svg { width: 100%; height: 100%; }
+.lb-code-block__copy:not(.lb-btn) [data-lb-icon] { width: var(--lb-size-3-5x); height: var(--lb-size-3-5x); display: inline-flex; }
+.lb-code-block__copy:not(.lb-btn) [data-lb-icon] svg { width: 100%; height: 100%; }
+.lb-code-block__copy--copied:not(.lb-btn) { color: var(--lb-fg-success); }
 
 /* The code itself — overflows horizontally for long lines, never
    wraps (consumers can opt into wrap with white-space: pre-wrap). */
@@ -6437,15 +6731,17 @@ img.lb-list__icon--round { object-fit: cover; }
    right over the code surface. Per Slice 6 / forum-win #8 these are
    now ALWAYS-VISIBLE (not hover-gated) so users discover Save / Open
    / Apply without having to know they exist. Background card so the
-   buttons stay legible against highlighted code. */
+   buttons stay legible against highlighted code: a pill around the
+   round icon buttons, 4px from the top and right so it fits inside a
+   1-line block (38px bar in a 46px block). */
 .lb-code-block:not(:has(.lb-code-block__header)) .lb-code-block__actions {
   position: absolute;
-  top: var(--lb-size-2x);
-  right: var(--lb-size-2x);
+  top: var(--lb-size-1x);
+  right: var(--lb-size-1x);
   padding: var(--lb-size-0-5x);
   background: var(--lb-bg-default);
   border: var(--lb-border-width-thin) solid var(--lb-surface-border-default);
-  border-radius: var(--lb-radius-field);
+  border-radius: var(--lb-radius-full);
   z-index: 1;
 }
 
@@ -6762,21 +7058,37 @@ img.lb-list__icon--round { object-fit: cover; }
   min-width: 0;
 }
 
-/* "+N more" overflow indicator — links to a Popover (Commit 3) but
-   for now fires the date-click event so consumers can wire it. */
+/* "+N more" overflow: lb.js writes a subtle small DS link on a button
+   (lb-link lb-link--subtle lb-link--small) that opens the day's popover.
+   The hook keeps only the spacing: 2px above, 4px in so the text lines
+   up with the event dots, hugging its text so the focus ring does too. */
 .lb-calendar__more {
-  appearance: none;
-  background: none;
-  border: none;
-  padding: 0 var(--lb-size-1x);
+  align-self: flex-start;
   margin-top: var(--lb-size-0-5x);
-  font-family: var(--lb-t-caption-m-font-family);
-  font-size: var(--lb-t-caption-m-font-size);
-  color: var(--lb-fg-muted);
-  cursor: pointer;
-  text-align: left;
+  margin-inline-start: var(--lb-size-1x);
+  /* Block, not the link's inline-flex: there is no icon, and as one line
+     box the space before "more" stays and the underline runs unbroken. */
+  display: block;
 }
-.lb-calendar__more:hover { color: var(--lb-fg-accent); }
+/* Small cells (phones): only "+4". " more" stays in the button for
+   screen readers (the name is still "+4 more"), hidden the way
+   .lb-visually-hidden hides. 64px is about "+12 more" at the small link
+   size plus the 4px inset. */
+.lb-calendar__cell-events { container: lb-calendar-cell / inline-size; }
+@container lb-calendar-cell (max-width: 64px) {
+  .lb-calendar__more { white-space: nowrap; }
+  .lb-calendar__more-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+}
 
 /* ── Calendar — Week view ────────────────────────────────────
    Post-feedback rewrite. Sticky header + all-day strip; everything
@@ -7355,7 +7667,9 @@ img.lb-list__icon--round { object-fit: cover; }
   font-weight: var(--lb-t-label-m-font-weight);
 }
 .lb-bubble__timestamp { color: var(--lb-fg-muted); }
-.lb-bubble__body { color: var(--lb-fg-default); }
+/* overflow-wrap: a word with no break points (a path, a URL) wraps
+   inside the bubble instead of running past it. */
+.lb-bubble__body { min-width: 0; overflow-wrap: anywhere; color: var(--lb-fg-default); }
 .lb-bubble__body > p:first-child { margin-top: 0; }
 .lb-bubble__body > p:last-child { margin-bottom: 0; }
 .lb-bubble__footer {
@@ -7468,10 +7782,26 @@ img.lb-list__icon--round { object-fit: cover; }
   scrollbar-gutter: stable;
 }
 
+/* Jump to bottom: a small secondary icon button (lb-chat.js writes the
+   classes; its hover stays opaque over the messages). This class adds
+   the float and the fade-in, with the button's own colour and press
+   transitions kept. A bare .lb-thread__jump-pill keeps its own look. */
 .lb-thread__jump-pill {
   position: absolute;
   right: var(--lb-size-4x);
   bottom: var(--lb-size-3x);
+  box-shadow: var(--lb-shadow-dropdown);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity var(--lb-animation-dur-gentle) var(--lb-animation-ease-ui),
+              transform var(--lb-animation-dur-gentle) var(--lb-animation-ease-ui),
+              background-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui),
+              border-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui),
+              color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui),
+              scale var(--lb-animation-dur-fast) var(--lb-animation-ease-bounce);
+}
+.lb-thread__jump-pill:not(.lb-icon-btn) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -7482,21 +7812,15 @@ img.lb-list__icon--round { object-fit: cover; }
   border-radius: var(--lb-radius-full);
   background: var(--lb-surface-bg-overlay);
   color: var(--lb-fg-default);
-  box-shadow: var(--lb-shadow-dropdown);
   cursor: pointer;
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(4px);
-  transition: opacity var(--lb-animation-dur-gentle) var(--lb-animation-ease-ui),
-              transform var(--lb-animation-dur-gentle) var(--lb-animation-ease-ui);
 }
-.lb-thread__jump-pill:hover { background: var(--lb-action-bg-ghost-hover); }
-.lb-thread__jump-pill:focus-visible {
+.lb-thread__jump-pill:not(.lb-icon-btn):hover { background: var(--lb-action-bg-ghost-hover); }
+.lb-thread__jump-pill:not(.lb-icon-btn):focus-visible {
   outline: var(--lb-border-width-medium) solid var(--lb-border-focus);
   outline-offset: var(--lb-size-0-5x);
 }
-.lb-thread__jump-pill [data-lb-icon],
-.lb-thread__jump-pill svg {
+.lb-thread__jump-pill:not(.lb-icon-btn) [data-lb-icon],
+.lb-thread__jump-pill:not(.lb-icon-btn) svg {
   width: var(--lb-size-4x);
   height: var(--lb-size-4x);
 }
@@ -7519,7 +7843,9 @@ img.lb-list__icon--round { object-fit: cover; }
 .lb-composer {
   display: flex;
   flex-direction: column;
-  gap: var(--lb-size-2x);
+  /* 4px between the text box and the footer buttons. The attachment
+     row keeps its own 8px under it (see .lb-composer__chips). */
+  gap: var(--lb-size-1x);
   padding: var(--lb-size-2x) var(--lb-size-3x);
   background: var(--lb-surface-bg-elevated);
   border: var(--lb-border-width-thin) solid var(--lb-surface-border-default);
@@ -7572,11 +7898,14 @@ img.lb-list__icon--round { object-fit: cover; }
   flex: none;
 }
 
-/* Send / stop buttons — sized consistently with the icon-btn rhythm
-   on the rest of the system. The two share the same physical slot;
-   only one is visible at a time based on composer state. */
-[data-lb-composer-send],
-[data-lb-composer-stop] {
+/* Send / stop buttons share one slot; only one shows at a time based
+   on composer state. The markup is a small primary icon button (send)
+   and a small secondary icon button (stop), so .lb-icon-btn owns their
+   look. The :not(.lb-icon-btn) rules below are the fallback for
+   older bare markup (<button data-lb-composer-send>) and match the
+   icon button at rest. */
+[data-lb-composer-send]:not(.lb-icon-btn),
+[data-lb-composer-stop]:not(.lb-icon-btn) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -7589,30 +7918,38 @@ img.lb-list__icon--round { object-fit: cover; }
   transition: background-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui),
               color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui);
 }
-[data-lb-composer-send] {
+[data-lb-composer-send]:not(.lb-icon-btn) {
   background: var(--lb-action-bg-primary-default);
   color: var(--lb-action-fg-primary-default);
 }
-[data-lb-composer-send]:hover:not(:disabled) {
+[data-lb-composer-send]:not(.lb-icon-btn):hover:not(:disabled) {
   background: var(--lb-action-bg-primary-hover);
 }
-[data-lb-composer-send]:disabled {
+[data-lb-composer-send]:not(.lb-icon-btn):disabled {
   background: var(--lb-action-bg-primary-disabled);
   color: var(--lb-action-fg-primary-disabled);
   cursor: default;
 }
-[data-lb-composer-stop] {
+[data-lb-composer-stop]:not(.lb-icon-btn) {
   background: var(--lb-action-bg-secondary-default);
   color: var(--lb-action-fg-secondary-default);
   border: var(--lb-border-width-action) solid var(--lb-action-border-secondary-default);
 }
-[data-lb-composer-stop]:hover {
+[data-lb-composer-stop]:not(.lb-icon-btn):hover {
   background: var(--lb-action-bg-secondary-hover);
 }
-[data-lb-composer-send] [data-lb-icon],
-[data-lb-composer-stop] [data-lb-icon],
-[data-lb-composer-send] svg,
-[data-lb-composer-stop] svg {
+/* Bare composer buttons carry no lb- class, so the global
+   [class*="lb-"][hidden] rule misses them and their own display wins
+   over the browser's [hidden]. The script hides Send while streaming
+   and Stop at rest; consumers may hide attach or mic. */
+[data-lb-composer-send][hidden],
+[data-lb-composer-stop][hidden],
+[data-lb-composer-attach][hidden],
+[data-lb-composer-mic][hidden] { display: none; }
+[data-lb-composer-send]:not(.lb-icon-btn) [data-lb-icon],
+[data-lb-composer-stop]:not(.lb-icon-btn) [data-lb-icon],
+[data-lb-composer-send]:not(.lb-icon-btn) svg,
+[data-lb-composer-stop]:not(.lb-icon-btn) svg {
   width: var(--lb-size-4x);
   height: var(--lb-size-4x);
 }
@@ -7690,12 +8027,13 @@ img.lb-list__icon--round { object-fit: cover; }
   background: var(--lb-bg-accent-muted);
 }
 
-/* Chips row (above the textarea) */
+/* Chips row (above the textarea). 8px bottom padding plus the 4px
+   composer gap keeps 12px between the attachments and the text box. */
 .lb-composer__chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--lb-size-1x);
-  padding-bottom: var(--lb-size-1x);
+  padding-bottom: var(--lb-size-2x);
 }
 .lb-composer__chips--empty { display: none; }
 
@@ -7724,7 +8062,12 @@ img.lb-list__icon--round { object-fit: cover; }
   text-overflow: ellipsis;
   max-width: 200px;
 }
-.lb-composer-chip__remove {
+/* Remove ✕: an xs ghost icon button (lb-chat.js), 24px round with a
+   16px icon. Its box tucks 4px into the chip's padding so the chip keeps
+   its height. Bare .lb-composer-chip__remove (no .lb-icon-btn) from
+   older markup keeps the look below. */
+.lb-composer-chip__remove.lb-icon-btn { margin-block: calc(-1 * var(--lb-size-1x)); margin-inline-end: calc(-1 * var(--lb-size-1x)); }
+.lb-composer-chip__remove:not(.lb-icon-btn) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -7739,15 +8082,17 @@ img.lb-list__icon--round { object-fit: cover; }
   transition: background-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui),
               color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui);
 }
-.lb-composer-chip__remove:hover {
+.lb-composer-chip__remove:not(.lb-icon-btn):hover {
   background: var(--lb-bg-bolder);
   color: var(--lb-fg-default);
 }
-.lb-composer-chip__remove [data-lb-icon],
-.lb-composer-chip__remove svg { width: var(--lb-size-3x); height: var(--lb-size-3x); }
+.lb-composer-chip__remove:not(.lb-icon-btn) [data-lb-icon],
+.lb-composer-chip__remove:not(.lb-icon-btn) svg { width: var(--lb-size-3x); height: var(--lb-size-3x); }
 
-/* Attach button (leading +) */
-[data-lb-composer-attach] {
+/* Attach (leading +) and mic: small ghost icon buttons in the markup
+   (lb-icon-btn lb-icon-btn--ghost lb-icon-btn--small). Bare markup from
+   older pages keeps the look below. */
+[data-lb-composer-attach]:not(.lb-icon-btn) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -7763,15 +8108,14 @@ img.lb-list__icon--round { object-fit: cover; }
   transition: background-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui),
               color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui);
 }
-[data-lb-composer-attach]:hover {
+[data-lb-composer-attach]:not(.lb-icon-btn):hover {
   background: var(--lb-action-bg-ghost-hover);
   color: var(--lb-fg-default);
 }
-[data-lb-composer-attach] [data-lb-icon],
-[data-lb-composer-attach] svg { width: var(--lb-size-5x); height: var(--lb-size-5x); }
+[data-lb-composer-attach]:not(.lb-icon-btn) [data-lb-icon],
+[data-lb-composer-attach]:not(.lb-icon-btn) svg { width: var(--lb-size-5x); height: var(--lb-size-5x); }
 
-/* Mic button — same look as attach, sits in actions row */
-[data-lb-composer-mic] {
+[data-lb-composer-mic]:not(.lb-icon-btn) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -7787,14 +8131,16 @@ img.lb-list__icon--round { object-fit: cover; }
   transition: background-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui),
               color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui);
 }
-[data-lb-composer-mic]:hover {
+[data-lb-composer-mic]:not(.lb-icon-btn):hover {
   background: var(--lb-action-bg-ghost-hover);
   color: var(--lb-fg-default);
 }
-[data-lb-composer-mic] [data-lb-icon],
-[data-lb-composer-mic] svg { width: var(--lb-size-5x); height: var(--lb-size-5x); }
+[data-lb-composer-mic]:not(.lb-icon-btn) [data-lb-icon],
+[data-lb-composer-mic]:not(.lb-icon-btn) svg { width: var(--lb-size-5x); height: var(--lb-size-5x); }
 
-/* Footer row: tools left, model picker right */
+/* Footer row: tools left, model picker right. Neither cluster has top
+   padding of its own, so both share one centre line. The space above
+   the footer is the composer's 4px gap only. */
 .lb-composer__footer {
   display: flex;
   align-items: center;
@@ -7809,95 +8155,50 @@ img.lb-list__icon--round { object-fit: cover; }
   align-items: center;
   gap: var(--lb-size-2x);
   flex-shrink: 0;
-  padding-top: var(--lb-size-1x);
   flex-wrap: wrap;
 }
+/* align-items: center so a tool chip keeps its own height beside the
+   32px attach and mic buttons. In the full composer the group draws no
+   box and the footer does this (see below). */
 .lb-composer__tools {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--lb-size-1x);
 }
 .lb-composer__model { flex: none; position: relative; }
-
-/* Tool toggle chips */
-.lb-composer-tool {
-  display: inline-flex;
-  align-items: center;
+/* Full composer footer: the tools group draws no box of its own, so
+   its buttons and chips wrap in one line with the model and send
+   cluster. On a narrow composer the tools fill the first row and the
+   model and send stay last, at the right of the bottom row, instead of
+   floating between 2 or 3 rows of tools (owner call 2026-12-07). Each
+   row centres its own items. The end cluster's 4px left padding keeps
+   it 8px from a tool on the same row. The popover composer keeps the
+   2-cluster row above.
+   Narrow footer: with a context budget bar the right cluster is wide,
+   so under 340px the bar's token count steps aside and its bar stays
+   (screen readers get the value from the progressbar either way). The
+   popover composer has no budget bar, so its footer keeps sizing to its
+   content. */
+.lb-composer:not(.lb-composer--popover) .lb-composer__footer {
+  container: lb-composer-footer / inline-size;
+  flex-wrap: wrap;
+  justify-content: flex-start;
   gap: var(--lb-size-1x);
-  padding: var(--lb-size-0-5x) var(--lb-size-2x);
-  background: transparent;
-  border: var(--lb-border-width-thin) solid var(--lb-border-muted);
-  border-radius: var(--lb-radius-full);
-  color: var(--lb-fg-muted);
-  font-family: var(--lb-t-body-s-font-family);
-  font-size: var(--lb-t-body-s-font-size);
-  cursor: pointer;
-  transition: background-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui),
-              color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui),
-              border-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui);
 }
-.lb-composer-tool:hover {
-  border-color: var(--lb-border-strong);
-  color: var(--lb-fg-default);
+.lb-composer:not(.lb-composer--popover) .lb-composer__tools { display: contents; }
+.lb-composer:not(.lb-composer--popover) .lb-composer__end {
+  margin-left: auto;
+  padding-left: var(--lb-size-1x);
 }
-.lb-composer-tool--active {
-  background: var(--lb-action-bg-selected);
-  border-color: var(--lb-action-border-selected);
-  color: var(--lb-action-fg-selected);
-}
-.lb-composer-tool__icon {
-  display: inline-flex;
-  width: var(--lb-size-3-5x);
-  height: var(--lb-size-3-5x);
+@container lb-composer-footer (max-width: 340px) {
+  .lb-context-budget-bar--compact .lb-context-budget-bar__label { display: none; }
 }
 
-/* Model picker */
-.lb-composer-model {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--lb-size-1x);
-  padding: var(--lb-size-0-5x) var(--lb-size-2x);
-  background: transparent;
-  border: none;
-  border-radius: var(--lb-radius-interactive);
-  color: var(--lb-fg-muted);
-  font-family: var(--lb-t-body-s-font-family);
-  font-size: var(--lb-t-body-s-font-size);
-  cursor: pointer;
-  transition: background-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui);
-}
-.lb-composer-model:hover {
-  background: var(--lb-action-bg-ghost-hover);
-  color: var(--lb-fg-default);
-}
-.lb-composer-model__chevron { width: var(--lb-size-3-5x); height: var(--lb-size-3-5x); }
-.lb-composer-model__menu {
-  position: absolute;
-  right: 0;
-  bottom: 100%;
-  margin-bottom: var(--lb-size-1x);
-  min-width: 200px;
-  background: var(--lb-surface-bg-overlay);
-  border: var(--lb-border-width-thin) solid var(--lb-surface-border-overlay);
-  border-radius: var(--lb-radius-overlay);
-  box-shadow: var(--lb-shadow-dropdown);
-  padding: var(--lb-size-1x) 0;
-  z-index: 100;
-}
-.lb-composer-model__item {
-  display: block;
-  width: 100%;
-  text-align: left;
-  padding: var(--lb-size-1x) var(--lb-size-3x);
-  background: transparent;
-  border: none;
-  color: var(--lb-fg-default);
-  font-family: var(--lb-t-body-m-font-family);
-  font-size: var(--lb-t-body-m-font-size);
-  cursor: pointer;
-}
-.lb-composer-model__item:hover { background: var(--lb-action-bg-ghost-hover); }
-.lb-composer-model__item--active { color: var(--lb-fg-accent); font-weight: var(--lb-t-label-m-font-weight); }
+/* Tool toggles are DS chips (.lb-chip, lb-chat.js setTools) and the
+   model picker a DS menu (.lb-menu-wrapper with a small ghost trigger
+   and a radio .lb-menu, setModels). .lb-composer-tool and
+   .lb-composer-model stay on them as hooks. */
 
 /* Slash command palette — appears anchored to the bottom of the
    composer card, opens above the input. Auto-removes when slash
@@ -8007,6 +8308,9 @@ img.lb-list__icon--round { object-fit: cover; }
   min-width: 0;
 }
 .lb-tool-call__name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-family: var(--lb-t-body-s-font-family);
   font-size: var(--lb-t-body-s-font-size);
   color: var(--lb-fg-muted);
@@ -8252,33 +8556,27 @@ img.lb-list__icon--round { object-fit: cover; }
   font-weight: var(--lb-font-weight-medium);
   line-height: 1;
 }
+/* Row actions: an xs ghost icon button (24px box, 16px glyph; lb-chat.js
+   writes the classes). The negative margin keeps the 36px row and the
+   glyph where they were. It shows on hover, focus, the open row and
+   while its menu is open; the opacity fade joins the button's own
+   transitions. */
 .lb-conv__kebab {
   flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--lb-size-5x);
-  height: var(--lb-size-5x);
-  padding: 0;
-  background: transparent;
-  border: 0;
-  border-radius: var(--lb-radius-interactive);
-  color: var(--lb-fg-muted);
-  cursor: pointer;
+  margin-block: calc(-1 * var(--lb-size-0-5x));
+  margin-inline-end: calc(-1 * var(--lb-size-0-5x));
   opacity: 0;
-  transition: opacity var(--lb-animation-dur-fast) var(--lb-animation-ease-ui);
+  transition: opacity var(--lb-animation-dur-fast) var(--lb-animation-ease-ui),
+              background-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui),
+              border-color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui),
+              color var(--lb-animation-dur-fast) var(--lb-animation-ease-ui),
+              scale var(--lb-animation-dur-fast) var(--lb-animation-ease-bounce);
 }
 .lb-conv:hover .lb-conv__kebab,
 .lb-conv:focus-within .lb-conv__kebab,
 .lb-conv--active .lb-conv__kebab,
 .lb-conv .lb-conv__kebab[aria-expanded="true"] { opacity: 1; }
-.lb-conv__kebab:hover { background: var(--lb-action-bg-ghost-hover); color: var(--lb-fg-default); }
-.lb-conv__kebab:focus-visible {
-  opacity: 1;
-  outline: var(--lb-border-width-action) solid var(--lb-border-default);
-  outline-offset: -2px;
-}
-.lb-conv__kebab svg { width: 16px; height: 16px; }
+.lb-conv__kebab:focus-visible { opacity: 1; }
 
 /* Kebab popover surface — positioning only. The .lb-menu primitive
    already supplies background, border, radius, shadow, item styling.
@@ -8736,6 +9034,10 @@ img.lb-list__icon--round { object-fit: cover; }
   border-radius: 0;
   padding: 0;
   gap: var(--lb-size-1x);
+}
+/* The popover keeps its tighter 8px between attachments and text. */
+.lb-composer-popover-surface .lb-composer--popover .lb-composer__chips {
+  padding-bottom: var(--lb-size-1x);
 }
 .lb-composer-popover-surface .lb-composer--popover:focus-within {
   box-shadow: none;
@@ -9677,6 +9979,10 @@ img.lb-list__icon--round { object-fit: cover; }
   --lb-shell-rail-w: 3rem;          /* design-intent: verified 48px rail */
   --lb-shell-drawer-w: 18rem;       /* design-intent: verified 288px mobile drawer */
   --lb-shell-panel-w: 18rem;        /* design-intent: right inspector rail */
+  /* Contains the phone drawer, the panel overlay and the scrim, so a
+     closed drawer or panel parked off the right edge is clipped by the
+     shell instead of making the page scroll sideways. */
+  position: relative;
   display: flex;
   height: 100dvh;
   overflow: hidden;
@@ -9732,6 +10038,7 @@ img.lb-list__icon--round { object-fit: cover; }
   gap: var(--lb-size-2x);
   padding: var(--lb-size-3x);
   min-height: var(--lb-size-12x);
+  transition: padding var(--lb-animation-dur-normal) var(--lb-animation-ease-ui);
 }
 .lb-shell__brand {
   display: flex;
@@ -9779,6 +10086,8 @@ img.lb-list__icon--round { object-fit: cover; }
   text-align: left;
   cursor: pointer;
   white-space: nowrap;
+  /* Eases with the sidebar width, so the icon glides into its rail spot. */
+  transition: padding var(--lb-animation-dur-normal) var(--lb-animation-ease-ui);
 }
 .lb-shell__item:hover { background: var(--lb-action-bg-ghost-hover); }
 .lb-shell__item:focus-visible { outline: var(--lb-border-width-action) solid var(--lb-border-focus); outline-offset: calc(-1 * var(--lb-size-0-5x)); }
@@ -9807,37 +10116,82 @@ img.lb-list__icon--round { object-fit: cover; }
 .lb-shell__item--user { padding-top: var(--lb-size-1x); padding-bottom: var(--lb-size-1x); }
 .lb-shell__item--user .lb-avatar { flex-shrink: 0; }
 
-/* ── Collapse: icon-rail mode (labels stay in DOM, clipped). ── */
-.lb-shell--collapsed[data-lb-shell-collapse="icon"] .lb-shell__sidebar { width: var(--lb-shell-rail-w); }
-.lb-shell--collapsed[data-lb-shell-collapse="icon"] .lb-shell__group-label,
-.lb-shell--collapsed[data-lb-shell-collapse="icon"] .lb-shell__item-label,
-.lb-shell--collapsed[data-lb-shell-collapse="icon"] .lb-shell__item-chevron,
-.lb-shell--collapsed[data-lb-shell-collapse="icon"] .lb-shell__brand-name {
-  position: absolute;
-  width: 1px; height: 1px;
-  padding: 0; margin: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.lb-shell--collapsed[data-lb-shell-collapse="icon"] .lb-shell__item { justify-content: center; padding-left: 0; padding-right: 0; }
-.lb-shell--collapsed[data-lb-shell-collapse="icon"] .lb-shell__sub { display: none; }
-/* A trailing .lb-counter (count per item) has no room on the rail;
-   hidden like Navigation's collapsed badge, back while peeking. */
-.lb-shell--collapsed[data-lb-shell-collapse="icon"] .lb-shell__item > .lb-counter { display: none; }
-.lb-shell--collapsed[data-lb-shell-collapse="icon"] .lb-shell__sidebar-head { justify-content: center; padding-left: 0; padding-right: 0; }
-
 /* Rail-content hooks: mark sidebar content [data-lb-shell-expanded-only]
-   to remove it on the icon rail (e.g. a conversation list), and provide a
-   [data-lb-shell-rail-only] group of icon shortcuts shown ONLY on the
-   rail. */
+   to remove it on the icon rail (a conversation list, or plain text in
+   __sidebar-foot such as a version or build date, which would wrap in
+   the narrow rail), and provide a [data-lb-shell-rail-only] group of
+   icon shortcuts shown ONLY on the rail. */
 .lb-shell [data-lb-shell-rail-only] { display: none; }
-.lb-shell--collapsed[data-lb-shell-collapse="icon"] [data-lb-shell-rail-only] { display: flex; }
-.lb-shell--collapsed[data-lb-shell-collapse="icon"] [data-lb-shell-expanded-only] { display: none; }
 
-/* ── Collapse: offcanvas mode (fully hidden). ── */
-.lb-shell--collapsed[data-lb-shell-collapse="offcanvas"] .lb-shell__sidebar { width: 0; border-right-width: 0; }
+/* Rail label (lb-shell.js): on the collapsed icon rail each item's label
+   shows in a Tooltip bubble beside the rail. One bubble per shell, fixed
+   to the viewport and, where the browser has the Popover API, in the top
+   layer, so the sidebar's overflow: hidden can't clip it. The script
+   sets top (the item's centre) and the rail edge; the resets undo the
+   popover defaults (inset, margin, border, overflow, which would clip the
+   arrow). The gap is the Tooltip's own (size-1-5x), so the arrow points
+   at the rail edge. */
+.lb-shell__rail-tip { position: fixed; inset: auto; margin: 0; border: 0; overflow: visible; }
+.lb-shell__rail-tip.lb-tooltip--right { margin-left: var(--lb-size-1-5x); }
+.lb-shell__rail-tip.lb-tooltip--left  { margin-right: var(--lb-size-1-5x); }
+
+/* Collapse is a desktop state (769px and up). Below that the sidebar is
+   the phone drawer, which always shows the full sidebar: a sidebar left
+   collapsed on a wide screen used to open as an icon rail with no
+   labels inside the 288px drawer. */
+@media (min-width: 769px) {
+  /* ── Collapse: icon-rail mode (labels stay in DOM, clipped). ── */
+  .lb-shell--collapsed[data-lb-shell-collapse="icon"] .lb-shell__sidebar { width: var(--lb-shell-rail-w); }
+  .lb-shell--collapsed[data-lb-shell-collapse="icon"] .lb-shell__group-label,
+  .lb-shell--collapsed[data-lb-shell-collapse="icon"] .lb-shell__item-label,
+  .lb-shell--collapsed[data-lb-shell-collapse="icon"] .lb-shell__item-chevron,
+  .lb-shell--collapsed[data-lb-shell-collapse="icon"] .lb-shell__brand-name {
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* Rail items stay left-aligned. The left padding puts the 20px icon
+     (the user row: its 32px avatar) on the rail's centre line, and it
+     eases with the sidebar width, so nothing moves sideways while the
+     rail closes or opens. Centring them instead sent the icons to the
+     middle of the still-wide sidebar first, then back (owner review).
+     Assumes the default size-2x inset of the nav, groups and foot. */
+  .lb-shell--collapsed[data-lb-shell-collapse="icon"] .lb-shell__item {
+    padding-left: calc((var(--lb-shell-rail-w) - 2 * var(--lb-size-2x) - var(--lb-size-5x)) / 2);
+    padding-right: 0;
+  }
+  .lb-shell--collapsed[data-lb-shell-collapse="icon"] .lb-shell__item--user {
+    padding-left: calc((var(--lb-shell-rail-w) - 2 * var(--lb-size-2x) - var(--lb-size-8x)) / 2);
+  }
+  .lb-shell--collapsed[data-lb-shell-collapse="icon"] .lb-shell__sub { display: none; }
+  /* A trailing .lb-counter (count per item) has no room on the rail;
+     hidden like Navigation's collapsed badge, back while peeking. */
+  .lb-shell--collapsed[data-lb-shell-collapse="icon"] .lb-shell__item > .lb-counter { display: none; }
+  /* Head: the 32px logo on the rail's centre line, same easing. */
+  .lb-shell--collapsed[data-lb-shell-collapse="icon"] .lb-shell__sidebar-head {
+    padding-left: calc((var(--lb-shell-rail-w) - var(--lb-size-8x)) / 2);
+    padding-right: 0;
+  }
+
+  .lb-shell--collapsed[data-lb-shell-collapse="icon"] [data-lb-shell-rail-only] { display: flex; }
+  .lb-shell--collapsed[data-lb-shell-collapse="icon"] [data-lb-shell-expanded-only] { display: none; }
+
+  /* ── Collapse: offcanvas mode (fully hidden). ── */
+  .lb-shell--collapsed[data-lb-shell-collapse="offcanvas"] .lb-shell__sidebar { width: 0; border-right-width: 0; }
+  /* Once closed, the hidden sidebar leaves the tab order and the
+     accessibility tree (its links kept taking focus at 0px wide).
+     Visibility switches after the width, so the close still animates. */
+  .lb-shell--collapsed[data-lb-shell-collapse="offcanvas"] .lb-shell__sidebar {
+    visibility: hidden;
+    transition: width var(--lb-animation-dur-normal) var(--lb-animation-ease-ui),
+                margin var(--lb-animation-dur-normal) var(--lb-animation-ease-ui),
+                visibility 0s linear var(--lb-animation-dur-normal);
+  }
+}
 
 /* ── Hover-peek rail (opt-in --peek):
    a collapsed icon rail expands as a temporary OVERLAY on
@@ -9879,15 +10233,15 @@ img.lb-list__icon--round { object-fit: cover; }
     padding: var(--lb-size-1x) var(--lb-size-2x);
   }
   .lb-shell--peek.lb-shell--collapsed[data-lb-shell-collapse="icon"] .lb-shell__sidebar:where(:hover, :focus-within) .lb-shell__item {
-    justify-content: flex-start;
     padding: var(--lb-size-1-5x) var(--lb-size-2x);
+    transition-delay: var(--lb-animation-dur-fast); /* opens with the width */
   }
   .lb-shell--peek.lb-shell--collapsed[data-lb-shell-collapse="icon"] .lb-shell__sidebar:where(:hover, :focus-within) .lb-shell__sub:not([hidden]) {
     display: flex;
   }
   .lb-shell--peek.lb-shell--collapsed[data-lb-shell-collapse="icon"] .lb-shell__sidebar:where(:hover, :focus-within) .lb-shell__sidebar-head {
-    justify-content: flex-start;
     padding: var(--lb-size-3x);
+    transition-delay: var(--lb-animation-dur-fast);
   }
   .lb-shell--peek.lb-shell--collapsed[data-lb-shell-collapse="icon"] .lb-shell__sidebar:where(:hover, :focus-within) [data-lb-shell-expanded-only] { display: revert; }
   .lb-shell--peek.lb-shell--collapsed[data-lb-shell-collapse="icon"] .lb-shell__sidebar:where(:hover, :focus-within) [data-lb-shell-rail-only] { display: none; }
@@ -9928,6 +10282,10 @@ img.lb-list__icon--round { object-fit: cover; }
   min-width: 0;
   display: flex;
   flex-direction: column;
+  /* Keeps the stacking inside the main column (the chat dock is
+     z-index 50 so it stays above the messages), so the mobile drawer
+     and its scrim cover the whole column, dock included. */
+  isolation: isolate;
 }
 .lb-shell__topbar {
   display: flex;
@@ -9973,6 +10331,28 @@ img.lb-list__icon--round { object-fit: cover; }
   background: var(--lb-surface-bg-default);
   border-left: var(--lb-border-width-thin) solid var(--lb-surface-border-default);
 }
+/* Closed on a wide shell (lb-shell.js): the content takes the room. */
+.lb-shell--panel-closed .lb-shell__panel { display: none; }
+/* Shell under 64rem (lb-shell.js sets the class from the shell's own
+   width): the panel no longer squeezes the content. It slides over it
+   from the right like the mobile drawer, closed until opened, with the
+   scrim behind it. */
+.lb-shell--panel-overlay .lb-shell__panel {
+  position: absolute;
+  top: 0; right: 0; bottom: 0;
+  z-index: 21;
+  max-width: 100%;
+  box-shadow: var(--lb-shadow-modal);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform var(--lb-animation-dur-gentle) var(--lb-animation-ease-ui),
+              visibility 0s linear var(--lb-animation-dur-gentle);
+}
+.lb-shell--panel-overlay.lb-shell--panel-open .lb-shell__panel {
+  transform: translateX(0);
+  visibility: visible;
+  transition: transform var(--lb-animation-dur-gentle) var(--lb-animation-ease-ui);
+}
 
 /* ── Drag-resize handle (opt-in) — consumes the .lb-resizable__handle
    skin; lb-shell.js adds separator semantics + clamped drag. ── */
@@ -10011,16 +10391,28 @@ img.lb-list__icon--round { object-fit: cover; }
     border-radius: 0;
     box-shadow: var(--lb-shadow-modal);
     transform: translateX(-100%);
-    transition: transform var(--lb-animation-dur-gentle) var(--lb-animation-ease-ui);
+    /* Closed drawer: out of the tab order and the accessibility tree
+       (its links took focus off-screen). Hidden after the slide out. */
+    visibility: hidden;
+    transition: transform var(--lb-animation-dur-gentle) var(--lb-animation-ease-ui),
+                visibility 0s linear var(--lb-animation-dur-gentle);
   }
   .lb-shell--right:not(.lb-shell--mobile-bar) .lb-shell__sidebar { left: auto; right: 0; transform: translateX(100%); }
   .lb-shell--drawer-open .lb-shell__sidebar { transform: translateX(0) !important; }
+  .lb-shell--drawer-open:not(.lb-shell--mobile-bar) .lb-shell__sidebar {
+    visibility: visible;
+    transition: transform var(--lb-animation-dur-gentle) var(--lb-animation-ease-ui);
+  }
   .lb-shell:not(.lb-shell--mobile-bar) .lb-shell__resize { display: none; }
   .lb-shell--inset .lb-shell__main { margin: 0; border: none; border-radius: 0; box-shadow: none; }
+  /* The inset sidebar has no background of its own (it shows the
+     shell's bg-strong). As the drawer it lies over the content, so it
+     takes that colour itself, or the content shows through. */
+  .lb-shell--inset:not(.lb-shell--mobile-bar) .lb-shell__sidebar { background: var(--lb-bg-strong); }
 
   /* Bottom-bar mode: sidebar hidden entirely; bar shows. */
   .lb-shell--mobile-bar .lb-shell__sidebar, 
-  .lb-shell--mobile-bar .lb-shell__scrim { display: none; }
+  .lb-shell--mobile-bar:not(.lb-shell--panel-open) .lb-shell__scrim { display: none; }
   .lb-shell--mobile-bar { flex-direction: column; }
   .lb-shell--mobile-bar .lb-shell__bottombar {
     display: flex;
@@ -10051,12 +10443,15 @@ img.lb-list__icon--round { object-fit: cover; }
   .lb-shell__bottombar-item [data-lb-icon] { width: var(--lb-size-5x); height: var(--lb-size-5x); display: inline-flex; }
 }
 @media (min-width: 769px) {
-  .lb-shell__scrim { display: none !important; }
+  .lb-shell:not(.lb-shell--panel-open) .lb-shell__scrim { display: none !important; }
 }
 
 /* Reduced motion: no width/slide animation. */
 @media (prefers-reduced-motion: reduce) {
-  .lb-shell__sidebar, .lb-shell__item-chevron { transition: none; }
+  .lb-shell__sidebar, .lb-shell__item-chevron,
+  .lb-shell__item, .lb-shell__sidebar-head,
+  .lb-shell--panel-overlay .lb-shell__panel,
+  .lb-shell--panel-overlay.lb-shell--panel-open .lb-shell__panel { transition: none; }
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -10307,6 +10702,8 @@ button[aria-expanded="true"] [data-lb-icon="chevron-down"] { transform: rotate(1
 .lb-media-card:hover .lb-media-card__actions,
 .lb-media-card:focus-within .lb-media-card__actions { opacity: 1; }
 .lb-media-card__actions .lb-icon-btn { background: var(--lb-surface-bg-overlay); box-shadow: var(--lb-shadow-card); }
+/* Hover keeps the solid fill under the ghost hover tint (it went see-through). */
+.lb-media-card__actions .lb-icon-btn:hover:not(:disabled):not([aria-disabled="true"]) { background: linear-gradient(var(--lb-action-bg-ghost-hover), var(--lb-action-bg-ghost-hover)), var(--lb-surface-bg-overlay); }
 
 /* Duration / status badge — bottom-right over media. */
 .lb-media-card__duration {
@@ -10552,13 +10949,8 @@ button[aria-expanded="true"] [data-lb-icon="chevron-down"] { transform: rotate(1
   min-width: 0;
 }
 .lb-playbar__buttons { display: flex; align-items: center; gap: var(--lb-size-1x); }
-/* Toggle buttons (shuffle/repeat): pressed = accent. Shared with the
-   media player's [data-lb-media-shuffle] / [data-lb-media-loop-toggle]. */
-.lb-playbar .lb-icon-btn[aria-pressed="true"],
-.lb-media .lb-icon-btn[aria-pressed="true"] {
-  color: var(--lb-fg-accent);
-  background: var(--lb-bg-accent-muted);
-}
+/* Toggle buttons (shuffle, repeat, like): the on state comes from the
+   icon button's own aria-pressed rule. */
 .lb-playbar__scrub {
   display: flex;
   align-items: center;
@@ -10592,7 +10984,8 @@ button[aria-expanded="true"] [data-lb-icon="chevron-down"] { transform: rotate(1
 .lb-board { display: flex; align-items: flex-start; gap: var(--lb-size-3x); overflow-x: auto; padding-bottom: var(--lb-size-2x); }
 .lb-board__column { flex: 0 0 17rem; /* design-intent: column width */ display: flex; flex-direction: column; background: var(--lb-bg-strong); border-radius: var(--lb-radius-surface); max-height: 100%; min-width: 0; }
 .lb-board__column-header { display: flex; align-items: center; gap: var(--lb-size-2x); padding: var(--lb-size-3x) var(--lb-size-3x) var(--lb-size-2x); }
-.lb-board__column-title { font-family: var(--lb-t-heading-2xs-font-family); font-size: var(--lb-t-heading-2xs-font-size); font-weight: var(--lb-t-heading-2xs-font-weight); line-height: var(--lb-t-heading-2xs-line-height); letter-spacing: var(--lb-t-heading-2xs-letter-spacing); color: var(--lb-fg-default); }
+/* A long lane name ends with "…" so the count and the menu stay in the header. */
+.lb-board__column-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--lb-t-heading-2xs-font-family); font-size: var(--lb-t-heading-2xs-font-size); font-weight: var(--lb-t-heading-2xs-font-weight); line-height: var(--lb-t-heading-2xs-line-height); letter-spacing: var(--lb-t-heading-2xs-letter-spacing); color: var(--lb-fg-default); }
 .lb-board__column-header .lb-menu-wrapper { margin-left: auto; }
 .lb-board__column-header .lb-menu-wrapper,
 .lb-board__card .lb-menu-wrapper { --lb-menu-align: end; }
@@ -10616,14 +11009,20 @@ button[aria-expanded="true"] [data-lb-icon="chevron-down"] { transform: rotate(1
    2026-08-04 over a flat, divider-free footer). */
 .lb-board__card .lb-card__body { display: block; }
 .lb-board__card-row { display: flex; align-items: flex-start; gap: var(--lb-size-2x); }
-.lb-board__card-title { flex: 1; font-size: var(--lb-t-body-s-font-size); line-height: var(--lb-t-body-s-line-height); font-weight: var(--lb-font-weight-medium); color: var(--lb-fg-default); }
+.lb-board__card-title { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: var(--lb-t-body-s-font-size); line-height: var(--lb-t-body-s-line-height); font-weight: var(--lb-font-weight-medium); color: var(--lb-fg-default); }
 /* The kebab is the non-drag move path (WCAG 2.5.7): hover-reveal only
-   where a mouse can hover; touch screens always show it. */
+   where a mouse can hover on a wide screen; touch screens and narrow
+   layouts (the 768px breakpoint) always show it. Revealed on hover, on
+   keyboard focus and while its menu is open, so a click does not leave
+   it on after the pointer moves on. The :has() rules stand alone so a
+   browser without :has() still gets the hover rule. */
 .lb-board__card-kebab { transition: opacity var(--lb-animation-dur-fast) var(--lb-animation-ease-ui); }
-@media (hover: hover) and (pointer: fine) {
+@media (hover: hover) and (pointer: fine) and (min-width: 769px) {
   .lb-board__card-kebab { opacity: 0; }
   .lb-board__card:hover .lb-board__card-kebab,
-  .lb-board__card:focus-within .lb-board__card-kebab { opacity: 1; }
+  .lb-board__card:focus-visible .lb-board__card-kebab { opacity: 1; }
+  .lb-board__card:has(:focus-visible) .lb-board__card-kebab { opacity: 1; }
+  .lb-board__card:has([aria-expanded="true"]) .lb-board__card-kebab { opacity: 1; }
 }
 .lb-board__card-meta { display: flex; flex-wrap: wrap; gap: var(--lb-size-1x); margin-top: var(--lb-size-2x); }
 .lb-board__card-due { font-size: var(--lb-t-caption-s-font-size); color: var(--lb-fg-muted); white-space: nowrap; }
@@ -10638,6 +11037,14 @@ button[aria-expanded="true"] [data-lb-icon="chevron-down"] { transform: rotate(1
    preview (house pattern from the playlist reorder); an empty-state
    inside a column body yields whenever real cards are present. */
 .lb-board__card { cursor: grab; }
+/* Read-only board: no drag, so no grab hand. An interactive card keeps
+   its pointer (it opens on click), a plain card gets the arrow. */
+.lb-board[data-lb-board-readonly] .lb-board__card { cursor: default; }
+.lb-board[data-lb-board-readonly] .lb-board__card.lb-card--interactive { cursor: pointer; }
+/* The title row keeps the small kebab's height (2rem), so a read-only
+   card lines up with an editable one and with cards that still have a
+   page menu, and switching modes does not shift the cards. */
+.lb-board[data-lb-board-readonly] .lb-board__card-row { min-height: var(--lb-size-8x); }
 .lb-board__card--dragging { opacity: 0.9; box-shadow: var(--lb-shadow-modal); cursor: grabbing; }
 .lb-board__column-body:has([data-lb-board-card]) > .lb-empty-state { display: none; }
 .lb-board__card--grabbed { outline: var(--lb-border-width-medium) solid var(--lb-border-focus); outline-offset: var(--lb-size-0-5x); box-shadow: var(--lb-shadow-modal); }

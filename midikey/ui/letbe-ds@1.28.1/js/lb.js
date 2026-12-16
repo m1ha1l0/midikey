@@ -72,20 +72,44 @@ const LB = (() => {
   // overlay. Owners are kept in a Set, so stacked overlays keep the page
   // locked until the last one closes, and a repeated lock or unlock from
   // one owner is a no-op.
+  //
+  // Hiding the overflow also hides a classic scrollbar, so the page got
+  // wider by its width and text rewrapped and jumped. The lock measures
+  // the scroller's width before and after and pads that side by the
+  // difference (0 with overlay scrollbars or scrollbar-gutter: stable),
+  // and publishes it as --lb-scroll-lock-gap on <html> for fixed bars.
   const _scrollLockOwners = new Set();
+  let _scrollLockPad = null;
   function lockScroll(owner) {
     const html = document.documentElement;
     if (!_scrollLockOwners.size && document.body) {
       const b = getComputedStyle(document.body).overflowY;
       const bodyScrolls = (b === 'auto' || b === 'scroll') && document.body.scrollHeight > document.body.clientHeight;
+      const scroller = bodyScrolls ? document.body : html;
+      const before = scroller.clientWidth;
       html.classList.toggle('lb-scroll-locked--body', bodyScrolls);
+      html.classList.add('lb-scroll-locked');
+      const gap = scroller.clientWidth - before;
+      if (gap > 0) {
+        const side = getComputedStyle(scroller).direction === 'rtl' ? 'paddingLeft' : 'paddingRight';
+        _scrollLockPad = { el: scroller, side, prev: scroller.style[side] };
+        scroller.style[side] = `${(parseFloat(getComputedStyle(scroller)[side]) || 0) + gap}px`;
+        html.style.setProperty('--lb-scroll-lock-gap', `${gap}px`);
+      }
     }
     _scrollLockOwners.add(owner);
     html.classList.add('lb-scroll-locked');
   }
   function unlockScroll(owner) {
     _scrollLockOwners.delete(owner);
-    if (!_scrollLockOwners.size) document.documentElement.classList.remove('lb-scroll-locked', 'lb-scroll-locked--body');
+    if (_scrollLockOwners.size) return;
+    const html = document.documentElement;
+    html.classList.remove('lb-scroll-locked', 'lb-scroll-locked--body');
+    if (_scrollLockPad) {
+      _scrollLockPad.el.style[_scrollLockPad.side] = _scrollLockPad.prev;
+      html.style.removeProperty('--lb-scroll-lock-gap');
+      _scrollLockPad = null;
+    }
   }
 
   // ─── MOTION MODE ───────────────────────────────────────────
@@ -199,6 +223,96 @@ const LB = (() => {
     return down ? 'bottom' : 'top';
   }
 
+  // Lift an open dropdown list (Select, Dropdown, Multi-select) into the
+  // top layer where the browser has the Popover API, the way LB.Menu
+  // does: a card's overflow: hidden, a scroll area or a z-index context
+  // can no longer cut it off, and it keeps its place in the DOM, so its
+  // listeners and descendant selectors keep working. It takes the
+  // field's width, follows the field on scroll and resize, and calls
+  // onLost when the field scrolls out of its clipping box. Returns the
+  // detach function. Older browsers keep the absolute drop. Also used by
+  // the Phone country list and the Date Picker popover, which stay in
+  // the DOM between opens: they pass matchWidth: false when they keep
+  // their own width, and call unfloatHide() once their close is done.
+  function floatList(anchor, list, onLost, { matchWidth = true } = {}) {
+    if (typeof list.showPopover !== 'function') return () => {};
+    list.setAttribute('popover', 'manual');
+    const place = () => {
+      if (matchWidth) list.style.width = `${anchor.getBoundingClientRect().width}px`;
+      placeFloating(anchor, list);
+    };
+    if (!list.matches(':popover-open')) list.showPopover();
+    place();
+    let raf = 0;
+    const onMove = (e) => {
+      if (e && e.target instanceof Node && list.contains(e.target)) return;
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        if (!list.isConnected) return;
+        const t = anchor.getBoundingClientRect();
+        const c = clipRectOf(anchor);
+        if (t.bottom <= c.top || t.top >= c.bottom || t.right <= c.left || t.left >= c.right) {
+          if (onLost) onLost();
+          return;
+        }
+        place();
+      });
+    };
+    window.addEventListener('scroll', onMove, true);
+    window.addEventListener('resize', onMove);
+    return () => {
+      window.removeEventListener('scroll', onMove, true);
+      window.removeEventListener('resize', onMove);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }
+
+  // Take a floated element out of the top layer (no-op where it never
+  // went in). The element keeps its popover attribute for the next open.
+  function unfloatHide(el) {
+    if (typeof el.hidePopover === 'function' && el.matches(':popover-open')) el.hidePopover();
+  }
+
+  // ─── INTERACTION VALUES ────────────────────────────────────
+  // How input is read: when a press becomes a drag, a swipe or a long
+  // press, how close to an edge counts, how fast a held button repeats,
+  // when idle controls hide. These are behaviour, not design tokens: a
+  // theme changes how things look, not how a hand moves, so they are
+  // plain numbers, kept in this one table for every component. The
+  // component files read the same table as LB.interaction (read-only).
+  // Animation timing is not here: it lives in the motion tokens.
+  const INTERACTION = Object.freeze({
+    // Pointer and touch
+    dragStart: 5,            // px a press travels before it becomes a drag (Kanban)
+    swipeAxis: 10,           // px before a touch swipe picks its direction (Lightbox)
+    swipeEdge: 24,           // px at each screen edge left to the system back gesture
+    swipeTurn: 50,           // px of swipe that turns to the next item
+    flickTurn: 20,           // px a fast flick needs to turn
+    flickSpeed: 0.5,         // px per ms that counts as a fast flick
+    swipeVideoBar: 56,       // px above a video's bottom edge kept for its control bar
+    longPress: 500,          // ms of press that counts as a long press (Selection, Media hold-to-skip)
+    // Held buttons
+    holdRepeatDelay: 400,    // ms a stepper button is held before it repeats (Number Input)
+    holdRepeatStart: 250,    // ms between the first repeats
+    holdRepeatMin: 50,       // ms between repeats at full speed
+    holdRepeatAccel: 0.88,   // each repeat waits this share of the last wait
+    mediaSkipRepeat: 500,    // ms between skips while a video side is held
+    // Scrolling
+    autoScrollEdge: 36,      // px zone at a scroller's edge that scrolls during a drag
+    autoScrollSpeed: 6,      // px per frame, about 360 px per second
+    loadMoreEdge: 120,       // px from a list's end that loads its next rows (Dropdown chunkSize)
+    atBottom: 24,            // px from the bottom that still counts as "at the bottom" (Chat)
+    headerScroll: 8,         // px of page scroll before the header turns solid or shrinks
+    scrollSettle: 120,       // ms without scroll events that counts as stopped (Carousel)
+    // Keyboard
+    columnResizeStep: 8,     // px per arrow key on a table column edge
+    // Showing and hiding
+    tooltipDelay: 300,       // ms a mouse rests on a trigger before its tooltip shows
+    controlsIdle: 2500,      // ms before a playing video hides its controls (mouse)
+    controlsIdleTouch: 3000, // ms for the same after a touch
+  });
+
   // ─── POINTER DRAG ──────────────────────────────────────────
   // Shared lifecycle helper for pointer-event drags. Replaces the
   // hand-rolled pointerdown / setPointerCapture / pointermove / pointerup
@@ -223,7 +337,14 @@ const LB = (() => {
   //     onMove(e, ctx) { … },
   //     onEnd(e, ctx) { … },
   //     draggingClass: 'lb-timeline__handle--dragging', // optional
+  //     threshold: INTERACTION.dragStart, // optional px of travel before the drag begins
   //   });
+  //
+  // With `threshold`, a press that travels less than that stays a plain
+  // click: no pointer capture (so the click reaches the element under
+  // the pointer), no onMove, and onEnd runs with ctx.dragged === false
+  // so the caller can undo what onStart set up. Without it (default) the
+  // drag begins on pointerdown, as before.
   //
   // The shared `ctx` object lives across one drag and is passed to each
   // callback. It carries:
@@ -245,6 +366,7 @@ const LB = (() => {
     const preventDefaultOnStart = o.preventDefault !== false; // default true
     const draggingClass = o.draggingClass || null;
     const draggingClassTarget = o.draggingClassTarget || captureEl;
+    const threshold = o.threshold > 0 ? o.threshold : 0;
     const rectFrom = typeof o.rectFrom === 'function'
       ? o.rectFrom
       : (el) => el.getBoundingClientRect();
@@ -264,11 +386,23 @@ const LB = (() => {
       // row).
       if (onStart && onStart(e, ctx) === false) return;
       if (preventDefaultOnStart) e.preventDefault();
-      try { captureEl.setPointerCapture(e.pointerId); } catch (_) {}
-      if (draggingClass) draggingClassTarget.classList.add(draggingClass);
+      const begin = () => {
+        ctx.dragged = true;
+        try { captureEl.setPointerCapture(e.pointerId); } catch (_) {}
+        if (draggingClass) draggingClassTarget.classList.add(draggingClass);
+      };
+      ctx.dragged = false;
+      if (!threshold) begin();
+      // Before a threshold drag begins there is no capture, so the
+      // listeners sit on the window to see a pointer that leaves.
+      const host = threshold ? window : captureEl;
 
       function handleMove(ev) {
         if (ev.pointerId !== ctx.pointerId) return;
+        if (!ctx.dragged) {
+          if (Math.hypot(ev.clientX - ctx.startX, ev.clientY - ctx.startY) < threshold) return;
+          begin();
+        }
         if (onMove) onMove(ev, ctx);
       }
       function handleEnd(ev) {
@@ -276,15 +410,15 @@ const LB = (() => {
         if (onEnd) onEnd(ev, ctx);
         try { captureEl.releasePointerCapture(ctx.pointerId); } catch (_) {}
         if (draggingClass) draggingClassTarget.classList.remove(draggingClass);
-        captureEl.removeEventListener('pointermove', handleMove);
-        captureEl.removeEventListener('pointerup', handleEnd);
-        captureEl.removeEventListener('pointercancel', handleEnd);
-        captureEl.removeEventListener('lostpointercapture', handleEnd);
+        host.removeEventListener('pointermove', handleMove);
+        host.removeEventListener('pointerup', handleEnd);
+        host.removeEventListener('pointercancel', handleEnd);
+        host.removeEventListener('lostpointercapture', handleEnd);
       }
-      captureEl.addEventListener('pointermove', handleMove);
-      captureEl.addEventListener('pointerup', handleEnd);
-      captureEl.addEventListener('pointercancel', handleEnd);
-      captureEl.addEventListener('lostpointercapture', handleEnd);
+      host.addEventListener('pointermove', handleMove);
+      host.addEventListener('pointerup', handleEnd);
+      host.addEventListener('pointercancel', handleEnd);
+      host.addEventListener('lostpointercapture', handleEnd);
     }
     captureEl.addEventListener('pointerdown', onPointerDown);
     return () => captureEl.removeEventListener('pointerdown', onPointerDown);
@@ -300,8 +434,8 @@ const LB = (() => {
      media playlist reorder when the board became its second consumer. */
   function edgeAutoScroll(opts) {
     const o = opts || {};
-    const edge = o.edge || 36;   // px activation zone
-    const speed = o.speed || 6;  // px/frame ≈ 360 px/s at 60fps
+    const edge = o.edge || INTERACTION.autoScrollEdge;
+    const speed = o.speed || INTERACTION.autoScrollSpeed;
     const axis = o.axis === 'x' ? 'x' : 'y';
     let scroller = o.scroller || null;
     let delta = 0;
@@ -660,7 +794,7 @@ const LB = (() => {
   //   message: 'This cannot be undone.',
   //   confirmText: 'Delete',           // default 'Confirm'
   //   cancelText: 'Cancel',            // default 'Cancel'
-  //   danger: true,                    // red confirm button + red icon
+  //   danger: true,                    // red confirm button, red icon and title
   //   icon: 'circle-alert',            // 'circle-alert' | 'triangle' | custom SVG string | false
   // }).then(ok => { ... })
 
@@ -950,10 +1084,11 @@ const LB = (() => {
       if (!btn) {
         btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'lb-dropdown-wrap__clear';
+        // xs ghost icon button with the x icon (was a typed "×").
+        btn.className = 'lb-icon-btn lb-icon-btn--ghost lb-icon-btn--xs lb-dropdown-wrap__clear';
         btn.setAttribute('aria-label', 'Clear');
         btn.tabIndex = -1;
-        btn.textContent = '×';
+        btn.innerHTML = '<span class="lb-icon-btn__icon" aria-hidden="true">' + SVG_CLEAR + '</span>';
         const chev = this.wrap.querySelector('.lb-dropdown-wrap__chevron');
         if (chev) chev.parentNode.insertBefore(btn, chev);
         else this.wrap.appendChild(btn);
@@ -1019,6 +1154,7 @@ const LB = (() => {
 
     _hide() {
       this._open = false;
+      if (this._unfloat) { this._unfloat(); this._unfloat = null; }
       if (this._list) { this._list.remove(); this._list = null; }
       this.input.setAttribute('aria-expanded', 'false');
       this.input.removeAttribute('aria-activedescendant');
@@ -1053,6 +1189,7 @@ const LB = (() => {
     }
 
     _render() {
+      if (this._unfloat) { this._unfloat(); this._unfloat = null; }
       if (this._list) this._list.remove();
       if (!this._open || !this._filtered.length) { this._list = null; this._renderedCount = 0; return; }
 
@@ -1077,6 +1214,7 @@ const LB = (() => {
       this._appendRows(initialCount);
 
       this.wrap.appendChild(this._list);
+      this._unfloat = floatList(this.wrap, this._list, () => this._hide());
 
       // Scroll-driven appending when chunked. 120 px lookahead so rows
       // are usually ready by the time the user scrolls onto them.
@@ -1085,7 +1223,7 @@ const LB = (() => {
           const el = this._list;
           if (!el) return;
           if (this._renderedCount >= this._filtered.length) return;
-          if (el.scrollHeight - el.scrollTop - el.clientHeight > 120) return;
+          if (el.scrollHeight - el.scrollTop - el.clientHeight > INTERACTION.loadMoreEdge) return;
           this._appendRows(this._renderedCount + this.chunkSize);
         });
       }
@@ -1175,6 +1313,7 @@ const LB = (() => {
         const opt = this._activeIndex >= 0 ? this._filtered[this._activeIndex] : null;
         if (opt && !opt.disabled) this._select(opt);
       } else if (e.key === 'Escape') {
+        e.stopPropagation(); // only the top layer closes: a sheet or modal around it stays open
         this._hide();
       }
     }
@@ -1337,8 +1476,9 @@ const LB = (() => {
       if (chev) chev.classList.add('lb-select-wrap__chevron--open');
     }
 
-    _close() {
+    _close(refocus = true) {
       this._open = false;
+      if (this._unfloat) { this._unfloat(); this._unfloat = null; }
       if (this._list) {
         const list = this._list;
         this._list = null;
@@ -1349,7 +1489,7 @@ const LB = (() => {
       this.trigger.removeAttribute('aria-activedescendant');
       const chev = this.trigger.querySelector('.lb-select-wrap__chevron');
       if (chev) chev.classList.remove('lb-select-wrap__chevron--open');
-      this.trigger.focus();
+      if (refocus) this.trigger.focus();
     }
 
     _select(option) {
@@ -1364,6 +1504,7 @@ const LB = (() => {
     }
 
     _render() {
+      if (this._unfloat) { this._unfloat(); this._unfloat = null; }
       if (this._list) this._list.remove();
       if (!this._open) { this._list = null; return; }
 
@@ -1404,6 +1545,7 @@ const LB = (() => {
       wrap.style.position = 'relative';
       wrap.appendChild(this._list);
       initIcons(this._list);
+      this._unfloat = floatList(wrap, this._list, () => this._close(false));
 
       // Scroll active into view
       if (this._activeIndex >= 0) {
@@ -1461,6 +1603,7 @@ const LB = (() => {
         }
       } else if (e.key === 'Escape') {
         e.preventDefault();
+        e.stopPropagation(); // only the top layer closes: a sheet or modal around it stays open
         this._close();
       }
     }
@@ -1693,7 +1836,8 @@ const LB = (() => {
       else if (e.key === 'ArrowUp') { e.preventDefault(); items[(current - 1 + items.length) % items.length]?.focus(); }
       else if (e.key === 'Home') { e.preventDefault(); items[0]?.focus(); }
       else if (e.key === 'End') { e.preventDefault(); items[items.length - 1]?.focus(); }
-      else if (e.key === 'Escape' || e.key === 'Tab') { this._close(); }
+      else if (e.key === 'Escape') { e.stopPropagation(); this._close(); } // only the top layer closes: a sheet or modal around it stays open
+      else if (e.key === 'Tab') { this._close(); }
     }
 
     destroy() {
@@ -1730,7 +1874,7 @@ const LB = (() => {
 
       this.trigger.addEventListener('click', () => this._toggle());
       this.host.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && this._open) this._close();
+        if (e.key === 'Escape' && this._open) { e.stopPropagation(); this._close(); } // only the top layer closes: a sheet or modal around it stays open
       });
 
       this._removeClickOutside = onClickOutside(this.host, () => {
@@ -1800,9 +1944,9 @@ const LB = (() => {
       this._triggerEl = el.firstElementChild;
       // Show delay (mouse only). Keyboard focus shows instantly so
       // keyboard users don't wait for visual feedback. data-lb-tooltip-delay
-      // overrides; default 300ms.
+      // overrides; default INTERACTION.tooltipDelay (300ms).
       const delayAttr = parseInt(el.dataset.lbTooltipDelay, 10);
-      this.delay = Number.isFinite(delayAttr) ? delayAttr : (options.delay ?? 300);
+      this.delay = Number.isFinite(delayAttr) ? delayAttr : (options.delay ?? INTERACTION.tooltipDelay);
       this._showTimer = null;
       this._init();
     }
@@ -1815,10 +1959,27 @@ const LB = (() => {
       this._triggerEl.setAttribute('aria-describedby', tooltipId);
       this.tooltip.setAttribute('role', 'tooltip');
 
+      // A closed bubble is [hidden] (out of layout), so one near the edge
+      // of a scrolling panel never widens the panel's scroll area.
+      // aria-describedby still reads a hidden description.
+      this.tooltip.hidden = true;
+
       this._triggerEl.addEventListener('mouseenter', () => this._showDelayed());
       this._triggerEl.addEventListener('mouseleave', () => this._hide());
-      this._triggerEl.addEventListener('focus', () => this._showImmediate());
+      // Focus opens it only when the focus ring shows (keyboard), so a
+      // click, or focus a page hands back to the trigger, stays quiet.
+      this._triggerEl.addEventListener('focus', () => {
+        if (this._triggerEl.matches(':focus-visible')) this._showImmediate();
+      });
       this._triggerEl.addEventListener('blur', () => this._hide());
+      // Esc dismisses it without moving focus (WCAG 1.4.13) and stops
+      // there, so a sheet or modal around it stays open.
+      this._triggerEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && this.tooltip.classList.contains('lb-tooltip--open')) {
+          e.stopPropagation();
+          this._hide();
+        }
+      });
     }
 
     _showDelayed() {
@@ -1828,7 +1989,9 @@ const LB = (() => {
 
     _showImmediate() {
       this._cancelTimer();
-      this._fit();
+      clearTimeout(this._idleTimer);
+      this.tooltip.hidden = false;
+      this._fit(); // lays the bubble out (still invisible) before it fades in
       this.tooltip.classList.add('lb-tooltip--open');
     }
 
@@ -1862,7 +2025,16 @@ const LB = (() => {
 
     _hide() {
       this._cancelTimer();
-      this.tooltip.classList.remove('lb-tooltip--open');
+      const t = this.tooltip;
+      if (!t.classList.contains('lb-tooltip--open')) return;
+      t.classList.remove('lb-tooltip--open');
+      // Leave the layout once the fade-out ends (the first transition
+      // listed is opacity; 0 under reduced motion).
+      const ms = (parseFloat(getComputedStyle(t).transitionDuration) || 0) * 1000;
+      clearTimeout(this._idleTimer);
+      this._idleTimer = setTimeout(() => {
+        if (!t.classList.contains('lb-tooltip--open')) t.hidden = true;
+      }, ms);
     }
 
     _cancelTimer() {
@@ -2892,7 +3064,12 @@ const LB = (() => {
       // sibling's width. For stacked: subtract from each non-last
       // segment's length so a thin slice of background shows through.
       const gap = _dataGap(this.el);
-      const subBar = (this.stacked
+      // Floor at 0: in a box narrower than the gaps (not laid out yet,
+      // or hidden, which falls back to the 80px view box) the gaps alone
+      // outgrow the group and the width went negative, which browsers
+      // reject with a console error per bar. The resize observer
+      // redraws at the real width.
+      const subBar = Math.max(0, this.stacked
         ? groupSize
         : (groupSize - gap * (seriesCount - 1)) / seriesCount);
 
@@ -3477,6 +3654,9 @@ const LB = (() => {
     // ── Rendering ──
     _render() {
       this.el.classList.add('lb-calendar', `lb-calendar--${this.view}`, `lb-calendar--${this.intent}`);
+      // The month grid drops its W## column only with this class (the
+      // CSS has keyed on it since v1.0.0, the JS never set it).
+      this.el.classList.toggle('lb-calendar--no-weeknum', !this.weekNumbers);
       this.el.innerHTML = this._renderHeader() + this._renderBody();
       this._wire();
       // Tell the gallery icon initialiser to hydrate any data-lb-icon
@@ -3670,7 +3850,7 @@ const LB = (() => {
       }).join('');
 
       const overflowEl = overflow > 0
-        ? `<button type="button" class="lb-calendar__more" data-lb-cal-more="${date.toISOString()}">+${overflow} more</button>`
+        ? `<button type="button" class="lb-link lb-link--subtle lb-link--small lb-calendar__more" data-lb-cal-more="${date.toISOString()}" aria-haspopup="dialog" aria-expanded="false">+${overflow}<span class="lb-calendar__more-word"> more</span></button>`
         : '';
 
       const aria = isToday ? ' aria-current="date"' : '';
@@ -4252,6 +4432,7 @@ const LB = (() => {
       this.el.querySelectorAll('[data-lb-cal-more]').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
+          if (this._morePopover && this._moreAnchor === btn) { this._closeMorePopover(); return; }
           const date = new Date(btn.dataset.lbCalMore);
           this._openMorePopover(btn, date);
         });
@@ -4288,12 +4469,16 @@ const LB = (() => {
     // Anchored to the "+N more" button; lists the full set of the day's
     // events. Click an event row → fire lb-calendar-event-click and
     // close. Click outside → close.
+    // One close path, so the trigger's aria-expanded always matches.
+    _closeMorePopover() {
+      if (this._moreOutside) { document.removeEventListener('mousedown', this._moreOutside, true); this._moreOutside = null; }
+      if (this._morePopover) { this._morePopover.remove(); this._morePopover = null; }
+      if (this._moreAnchor) { this._moreAnchor.setAttribute('aria-expanded', 'false'); this._moreAnchor = null; }
+    }
+
     _openMorePopover(anchor, date) {
       // Close any prior instance
-      if (this._morePopover) {
-        this._morePopover.remove();
-        this._morePopover = null;
-      }
+      this._closeMorePopover();
       const dayKey = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
       const dayEvents = this.events.filter(ev => {
         const evStart = this._atDay(new Date(ev.start));
@@ -4309,9 +4494,11 @@ const LB = (() => {
 
       const pop = document.createElement('div');
       pop.className = 'lb-calendar__more-pop';
+      pop.id = uid('cal-more');
       pop.setAttribute('role', 'dialog');
+      pop.setAttribute('aria-labelledby', pop.id + '-head');
       pop.innerHTML = `
-        <div class="lb-calendar__more-pop-head">${dateFmt.format(date)}</div>
+        <div class="lb-calendar__more-pop-head" id="${pop.id}-head">${dateFmt.format(date)}</div>
         <div class="lb-calendar__more-pop-list">
           ${dayEvents.map(ev => {
             const cat = (ev.category != null) ? `--lb-data-${ev.category}` : '--lb-data-1';
@@ -4336,15 +4523,13 @@ const LB = (() => {
       pop.style.left = `${window.scrollX + rect.left}px`;
       pop.style.top  = `${window.scrollY + rect.bottom + 4}px`;
 
-      // Outside-click closes
+      // Outside-click closes. The trigger is not "outside": its own click
+      // toggles the popover shut.
       const onOutside = (e) => {
-        if (!pop.contains(e.target)) {
-          pop.remove();
-          this._morePopover = null;
-          document.removeEventListener('mousedown', onOutside, true);
-        }
+        if (!pop.contains(e.target) && !anchor.contains(e.target)) this._closeMorePopover();
       };
-      setTimeout(() => document.addEventListener('mousedown', onOutside, true), 0);
+      this._moreOutside = onOutside;
+      setTimeout(() => { if (this._moreOutside === onOutside) document.addEventListener('mousedown', onOutside, true); }, 0);
 
       // Event row → dispatch + close
       pop.querySelectorAll('[data-lb-cal-event-id]').forEach(row => {
@@ -4352,14 +4537,16 @@ const LB = (() => {
           const id = row.dataset.lbCalEventId;
           const ev = this.events.find(x => x.id === id);
           if (ev) this._dispatch('lb-calendar-event-click', { event: ev });
-          pop.remove();
-          this._morePopover = null;
+          this._closeMorePopover();
         });
       });
 
       inheritMotion(pop, anchor);
       document.body.appendChild(pop);
       this._morePopover = pop;
+      this._moreAnchor = anchor;
+      anchor.setAttribute('aria-controls', pop.id);
+      anchor.setAttribute('aria-expanded', 'true');
     }
   }
 
@@ -4432,7 +4619,9 @@ const LB = (() => {
 
       this._trigger.addEventListener('click', () => this._toggleFloater());
       // Close on Esc, click-outside, scroll/resize.
-      this._onKeyClose = (e) => { if (e.key === 'Escape' && this._open) this._closeFloater(); };
+      // Capture phase (see open/close below): the floater's Esc runs before
+      // a sheet or modal root hears it, then stops it there. only the top layer closes: a sheet or modal around it stays open.
+      this._onKeyClose = (e) => { if (e.key === 'Escape' && this._open) { e.stopPropagation(); this._closeFloater(); } };
       this._onClickOutside = (e) => {
         if (!this._open) return;
         if (this.el.contains(e.target) || this._floater.contains(e.target)) return;
@@ -4453,7 +4642,7 @@ const LB = (() => {
       this._positionFloater();
       // Stays positioned during page scroll / window resize. Capture
       // phase so popovers in nested scrollers also reposition.
-      document.addEventListener('keydown', this._onKeyClose);
+      document.addEventListener('keydown', this._onKeyClose, true);
       document.addEventListener('mousedown', this._onClickOutside);
       window.addEventListener('scroll', this._onReposition, true);
       window.addEventListener('resize', this._onReposition);
@@ -4462,7 +4651,7 @@ const LB = (() => {
       this._open = false;
       this._floater.style.display = 'none';
       this._trigger.setAttribute('aria-expanded', 'false');
-      document.removeEventListener('keydown', this._onKeyClose);
+      document.removeEventListener('keydown', this._onKeyClose, true);
       document.removeEventListener('mousedown', this._onClickOutside);
       window.removeEventListener('scroll', this._onReposition, true);
       window.removeEventListener('resize', this._onReposition);
@@ -4481,7 +4670,7 @@ const LB = (() => {
         ? `<div class="lb-color-picker__alpha" role="slider" tabindex="0" aria-label="Alpha" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(this._a * 100)}"><div class="lb-color-picker__alpha-thumb"></div></div>`
         : '';
       const eyedropperBtn = (typeof window !== 'undefined' && window.EyeDropper)
-        ? `<button type="button" class="lb-color-picker__eyedropper" aria-label="Pick a color from the screen"><span data-lb-icon="pipette"></span></button>`
+        ? `<button type="button" class="lb-icon-btn lb-icon-btn--secondary lb-icon-btn--small lb-color-picker__eyedropper" aria-label="Pick a color from the screen"><span data-lb-icon="pipette" aria-hidden="true"></span></button>`
         : '';
       const presets = this.presets.length
         ? `<div class="lb-color-picker__presets" role="listbox" aria-label="Preset colors">
@@ -4504,10 +4693,10 @@ const LB = (() => {
           ${eyedropperBtn}
         </div>
         <div class="lb-color-picker__output">
-          <div class="lb-color-picker__format" role="radiogroup" aria-label="Color format">
-            <button type="button" class="lb-color-picker__format-btn" data-fmt="hex">HEX</button>
-            <button type="button" class="lb-color-picker__format-btn" data-fmt="rgb">RGB</button>
-            <button type="button" class="lb-color-picker__format-btn" data-fmt="hsl">HSL</button>
+          <div class="lb-segmented lb-segmented--sm lb-color-picker__format" data-lb-segmented role="radiogroup" aria-label="Color format">
+            <button type="button" class="lb-segmented__item lb-color-picker__format-btn" data-lb-value="hex" data-fmt="hex" aria-checked="true">HEX</button>
+            <button type="button" class="lb-segmented__item lb-color-picker__format-btn" data-lb-value="rgb" data-fmt="rgb" aria-checked="false">RGB</button>
+            <button type="button" class="lb-segmented__item lb-color-picker__format-btn" data-lb-value="hsl" data-fmt="hsl" aria-checked="false">HSL</button>
           </div>
           <div class="lb-color-picker__inputs"></div>
         </div>
@@ -4531,6 +4720,18 @@ const LB = (() => {
 
       // Default format: HEX. Persists per-instance only.
       this._format = 'hex';
+      // The format switch is a small Segmented Control (radio mode): it
+      // owns aria-checked, the roving tabindex and the arrow keys. The
+      // popover body is built off-page, so the page-level auto-init never
+      // reaches it (same guard as the calendar's view switch).
+      if (!this._formatEl._lbSegmented) this._formatEl._lbSegmented = new Segmented(this._formatEl);
+      this._formatEl.addEventListener('lb-segmented-change', (e) => {
+        const fmt = e.detail && e.detail.value;
+        if (!fmt || fmt === this._format) return;
+        this._format = fmt;
+        this._renderInputs();
+        this._sync();
+      });
       this._renderInputs();
 
       this._wire();
@@ -4578,24 +4779,10 @@ const LB = (() => {
       this._hex = this._inputsEl.querySelector('.lb-color-picker__hex');
       this._numInputs = Array.from(this._inputsEl.querySelectorAll('.lb-color-picker__num'));
 
-      // Format buttons reflect current selection
-      this._formatEl.querySelectorAll('.lb-color-picker__format-btn').forEach(b => {
-        const active = b.dataset.fmt === this._format;
-        b.classList.toggle('lb-color-picker__format-btn--active', active);
-        b.setAttribute('aria-pressed', String(active));
-      });
       this._wireInputs();
     }
 
     _wireInputs() {
-      // Format toggle
-      this._formatEl.querySelectorAll('.lb-color-picker__format-btn').forEach(b => {
-        b.onclick = () => {
-          this._format = b.dataset.fmt;
-          this._renderInputs();
-          this._sync();
-        };
-      });
       // Single hex field — same flow as before.
       if (this._hex) {
         this._hex.addEventListener('change', () => this._setFromString(this._hex.value));
@@ -5016,18 +5203,23 @@ const LB = (() => {
     _actionsHtml() {
       const buttons = [];
       if (!this.noCopy)   buttons.push(this._buttonHtml('copy',  'Copy',  'Copy code to clipboard'));
-      if (!this.noSave)   buttons.push(this._buttonHtml('save',  'Save',  'Download as file'));
+      if (!this.noSave)   buttons.push(this._buttonHtml('save',  'Save',  'Save as file'));
       if (this.showOpen)  buttons.push(this._buttonHtml('open',  'Open',  'Open in editor'));
       if (this.showApply) buttons.push(this._buttonHtml('apply', 'Apply', 'Apply this change', true));
       if (!buttons.length) return '';
       return '<div class="lb-code-block__actions">' + buttons.join('') + '</div>';
     }
 
+    // Small DS buttons: ghost, Apply primary. The lb-code-block__* classes
+    // stay as hooks. CSS turns them into round 32px icon buttons in the
+    // floating bar and in headers narrower than 480px (label hidden, the
+    // aria-label still names the button).
     _buttonHtml(action, label, aria, primary) {
-      const cls = 'lb-code-block__action lb-code-block__' + action +
+      const cls = 'lb-btn lb-btn--small ' + (primary ? 'lb-btn--primary' : 'lb-btn--ghost') +
+        ' lb-code-block__action lb-code-block__' + action +
         (primary ? ' lb-code-block__action--primary' : '');
       return '<button type="button" class="' + cls + '" data-lb-code-action="' + action + '" aria-label="' + _escapeHtml(aria) + '">'
-        + '<span class="lb-code-block__action-icon" data-lb-code-action-icon></span>'
+        + '<span class="lb-btn__icon lb-code-block__action-icon" data-lb-code-action-icon aria-hidden="true"></span>'
         + '<span class="lb-code-block__action-label">' + label + '</span>'
         + '</button>';
     }
@@ -5172,7 +5364,12 @@ const LB = (() => {
   // Pure CSS layout, but a tiny initialiser computes proportional bar
   // widths from each row's data-lb-value. The largest value is 100%
   // (the bar fills the row); everything else scales relative to it.
-  // Consumers can opt out by setting --bar-width inline themselves.
+  // data-lb-max on the list sets a fixed scale instead: with
+  // data-lb-max="100" a value of 100 fills the row and 40 fills 40%,
+  // for percentages such as accuracy or completion. Values past the
+  // max fill the row. Consumers can also opt out per row by setting
+  // --bar-width inline themselves: the initialiser leaves those rows
+  // alone.
 
   function initBarLists(root = document) {
     root.querySelectorAll('[data-lb-bar-list]').forEach((list) => {
@@ -5180,15 +5377,18 @@ const LB = (() => {
       list._lbBarListDone = true;
       list.classList.add('lb-bar-list');
       const rows = Array.from(list.querySelectorAll('[data-lb-bar-list-row]'));
+      const fixedMax = parseFloat(list.dataset.lbMax);
       let maxV = 0;
-      rows.forEach((row) => {
+      if (Number.isFinite(fixedMax) && fixedMax > 0) maxV = fixedMax;
+      else rows.forEach((row) => {
         const v = parseFloat(row.dataset.lbValue);
         if (Number.isFinite(v) && v > maxV) maxV = v;
       });
       rows.forEach((row) => {
         row.classList.add('lb-bar-list__row');
+        if (row.style.getPropertyValue('--bar-width')) return;
         const v = parseFloat(row.dataset.lbValue);
-        const pct = (Number.isFinite(v) && maxV > 0) ? (v / maxV) * 100 : 0;
+        const pct = (Number.isFinite(v) && maxV > 0) ? Math.min(100, Math.max(0, (v / maxV) * 100)) : 0;
         row.style.setProperty('--bar-width', `${pct}%`);
       });
     });
@@ -5511,7 +5711,7 @@ const LB = (() => {
       });
 
       this.el.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && this._open) this._closePopover();
+        if (e.key === 'Escape' && this._open) { e.stopPropagation(); this._closePopover(); } // only the top layer closes: a sheet or modal around it stays open
       });
 
       this._renderContent();
@@ -5521,7 +5721,11 @@ const LB = (() => {
 
     _openPopover() {
       this._open = true;
-      if (this.popover) this.popover.style.display = '';
+      if (this.popover) {
+        this.popover.style.display = '';
+        if (this._unfloat) this._unfloat();
+        this._unfloat = floatList(this.el, this.popover, () => this._closePopover(), { matchWidth: false });
+      }
       if (this.trigger) {
         this.trigger.setAttribute('aria-expanded', 'true');
         const chev = this.trigger.querySelector('.lb-datepicker-trigger__chevron');
@@ -5531,7 +5735,8 @@ const LB = (() => {
 
     _closePopover() {
       this._open = false;
-      if (this.popover) this.popover.style.display = 'none';
+      if (this._unfloat) { this._unfloat(); this._unfloat = null; }
+      if (this.popover) { this.popover.style.display = 'none'; unfloatHide(this.popover); }
       if (this.trigger) {
         this.trigger.setAttribute('aria-expanded', 'false');
         const chev = this.trigger.querySelector('.lb-datepicker-trigger__chevron');
@@ -5624,11 +5829,13 @@ const LB = (() => {
       // Keyboard
       trigger.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); show(); }
-        if (e.key === 'Escape') { e.preventDefault(); hide(); trigger.focus(); }
+        // Esc closes only this list when it is open, not the calendar
+        // or a sheet around it.
+        if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); hide(); trigger.focus(); }
       });
 
       list.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') { e.preventDefault(); hide(); trigger.focus(); }
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); hide(); trigger.focus(); }
       });
 
       // Close on outside click
@@ -5653,8 +5860,8 @@ const LB = (() => {
 
       const prevBtn = document.createElement('button');
       prevBtn.type = 'button';
-      prevBtn.className = 'lb-datepicker__nav-btn';
-      prevBtn.innerHTML = SVG_ARROW_LEFT;
+      prevBtn.className = 'lb-icon-btn lb-icon-btn--ghost lb-icon-btn--small lb-datepicker__nav-btn';
+      prevBtn.innerHTML = '<span class="lb-icon-btn__icon" aria-hidden="true">' + SVG_ARROW_LEFT + '</span>';
       prevBtn.setAttribute('aria-label', 'Previous month');
       prevBtn.addEventListener('click', () => this._shiftMonth(-1));
 
@@ -5692,8 +5899,8 @@ const LB = (() => {
 
       const nextBtn = document.createElement('button');
       nextBtn.type = 'button';
-      nextBtn.className = 'lb-datepicker__nav-btn';
-      nextBtn.innerHTML = SVG_ARROW_RIGHT;
+      nextBtn.className = 'lb-icon-btn lb-icon-btn--ghost lb-icon-btn--small lb-datepicker__nav-btn';
+      nextBtn.innerHTML = '<span class="lb-icon-btn__icon" aria-hidden="true">' + SVG_ARROW_RIGHT + '</span>';
       nextBtn.setAttribute('aria-label', 'Next month');
       nextBtn.addEventListener('click', () => this._shiftMonth(1));
 
@@ -5818,8 +6025,8 @@ const LB = (() => {
 
       const prevBtn = document.createElement('button');
       prevBtn.type = 'button';
-      prevBtn.className = 'lb-datepicker__nav-btn';
-      prevBtn.innerHTML = SVG_ARROW_LEFT;
+      prevBtn.className = 'lb-icon-btn lb-icon-btn--ghost lb-icon-btn--small lb-datepicker__nav-btn';
+      prevBtn.innerHTML = '<span class="lb-icon-btn__icon" aria-hidden="true">' + SVG_ARROW_LEFT + '</span>';
       prevBtn.setAttribute('aria-label', 'Previous year');
       prevBtn.addEventListener('click', () => { this._viewYear--; this._renderMonthGrid(); });
 
@@ -5839,8 +6046,8 @@ const LB = (() => {
 
       const nextBtn = document.createElement('button');
       nextBtn.type = 'button';
-      nextBtn.className = 'lb-datepicker__nav-btn';
-      nextBtn.innerHTML = SVG_ARROW_RIGHT;
+      nextBtn.className = 'lb-icon-btn lb-icon-btn--ghost lb-icon-btn--small lb-datepicker__nav-btn';
+      nextBtn.innerHTML = '<span class="lb-icon-btn__icon" aria-hidden="true">' + SVG_ARROW_RIGHT + '</span>';
       nextBtn.setAttribute('aria-label', 'Next year');
       nextBtn.addEventListener('click', () => { this._viewYear++; this._renderMonthGrid(); });
 
@@ -6260,6 +6467,7 @@ const LB = (() => {
 
     destroy() {
       if (this._removeClickOutside) this._removeClickOutside();
+      if (this._unfloat) { this._unfloat(); this._unfloat = null; }
       if (this._form && this._onFormReset) this._form.removeEventListener('reset', this._onFormReset);
       if (this._hidden) this._hidden.remove();
       if (this._hiddenStart) this._hiddenStart.remove();
@@ -6563,7 +6771,7 @@ const LB = (() => {
       });
       this.track.addEventListener('dragstart', (e) => e.preventDefault());
       let t;
-      this.vp.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => this._settle(), 120); }, { passive: true });
+      this.vp.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => this._settle(), INTERACTION.scrollSettle); }, { passive: true });
       if (typeof ResizeObserver !== 'undefined') {
         let w = 0;
         new ResizeObserver(() => {
@@ -6989,6 +7197,10 @@ const LB = (() => {
       // notice the message AND decide about the action. Set to 0 for the
       // strictest WCAG 2.2.1 reading (persist until dismissed).
       this.autoDismissWithAction = options.autoDismissWithAction ?? 10000;
+      // Line limit for the message: 0 = off (the whole message shows).
+      // A cut message ends with "…" and gets a "Show more" button that
+      // opens it in full. Per toast: show({ lines }).
+      this.lines = options.lines ?? 0;
       this._region = document.querySelector('.lb-toast-region');
       if (!this._region) {
         this._region = document.createElement('div');
@@ -6999,7 +7211,9 @@ const LB = (() => {
 
     // action: { label, onClick } — exactly one, per the snackbar convention
     // (two or more choices belong in a dialog). dismissOnAction defaults true.
-    show({ variant = 'info', title, message, icon, duration, action, dismissOnAction = true } = {}) {
+    // icon: a DS icon name ('lock') or SVG markup. lines: the message's
+    // line limit for this toast (overrides the manager's; 0 = off).
+    show({ variant = 'info', title, message, icon, duration, action, dismissOnAction = true, lines } = {}) {
       const id = uid('toast');
       const toast = document.createElement('div');
       toast.className = `lb-toast lb-toast--${variant}`;
@@ -7019,17 +7233,47 @@ const LB = (() => {
       };
 
       // The neutral variant carries no status, so it takes no icon —
-      // an icon there would imply one.
-      const glyph = variant === 'neutral' ? (icon || '') : (icon || iconMap[variant] || '');
+      // an icon there would imply one. A string without markup is a DS
+      // icon name: the slot itself carries data-lb-icon, so the glyph
+      // fills the 24px slot.
+      const iconName = typeof icon === 'string' && icon.trim() && !icon.trim().startsWith('<') ? icon.trim() : '';
+      const glyph = iconName ? '' : (variant === 'neutral' ? (icon || '') : (icon || iconMap[variant] || ''));
+      const iconHtml = iconName
+        ? `<span class="lb-toast__icon" data-lb-icon="${_escapeHtml(iconName)}" aria-hidden="true"></span>`
+        : (glyph ? `<span class="lb-toast__icon" aria-hidden="true">${glyph}</span>` : '');
+      const maxLines = Math.max(0, parseInt(lines ?? this.lines, 10) || 0);
+      const clamp = !!(maxLines && message);
+      if (clamp) {
+        toast.classList.add('lb-toast--clamp');
+        toast.style.setProperty('--_lb-toast-lines', String(maxLines));
+      }
+      // The close and the action are the DS buttons: a small ghost icon
+      // button and a small secondary button. Their own classes stay as
+      // hooks (and style bare markup from older pages). The close sits
+      // top right; the message and the action share .lb-toast__content,
+      // which wraps the action under a message that needs the width.
       toast.innerHTML = `
-        ${glyph ? `<span class="lb-toast__icon" aria-hidden="true">${glyph}</span>` : ''}
-        <div class="lb-toast__body">
-          ${title ? `<strong class="lb-toast__title">${title}</strong>` : ''}
-          ${message || ''}
+        ${iconHtml}
+        <div class="lb-toast__content">
+          <div class="lb-toast__body">
+            ${title ? `<strong class="lb-toast__title">${title}</strong>` : ''}
+            ${message ? `<div class="lb-toast__message"${clamp ? ` id="${id}-message"` : ''}>${message}</div>` : ''}
+          </div>
+          ${clamp ? `<button type="button" class="lb-link lb-link--small lb-link--subtle lb-toast__more" aria-expanded="false" aria-controls="${id}-message" hidden>Show more</button>` : ''}
+          ${action ? `<button type="button" class="lb-btn lb-btn--secondary lb-btn--small lb-toast__action">${_escapeHtml(String(action.label ?? ''))}</button>` : ''}
         </div>
-        ${action ? `<button type="button" class="lb-toast__action">${action.label}</button>` : ''}
-        <button class="lb-toast__close" aria-label="Dismiss">${SVG_CLOSE}</button>
+        <button type="button" class="lb-icon-btn lb-icon-btn--ghost lb-icon-btn--small lb-toast__close" aria-label="Dismiss"><span class="lb-icon-btn__icon" aria-hidden="true">${SVG_CLOSE}</span></button>
       `;
+      if (iconName) initIcons(toast);
+      // Show more / Show less: opens and closes a cut message.
+      const moreBtn = toast.querySelector('.lb-toast__more');
+      if (moreBtn) {
+        moreBtn.addEventListener('click', () => {
+          const open = toast.classList.toggle('lb-toast--expanded');
+          moreBtn.setAttribute('aria-expanded', String(open));
+          moreBtn.textContent = open ? 'Show less' : 'Show more';
+        });
+      }
 
       const closeBtn = toast.querySelector('.lb-toast__close');
       closeBtn.addEventListener('click', () => this.dismiss(id));
@@ -7047,6 +7291,29 @@ const LB = (() => {
       });
 
       this._region.appendChild(toast);
+
+      // Measured in place (no flash: reading layout is synchronous) and
+      // again when web fonts finish, since they change how much text
+      // fits. Show more only appears when the line limit really cut the
+      // message. Stacked layout: when the action wrapped under the
+      // message, mark the toast so the action takes its own row,
+      // right-aligned under the close.
+      const msgEl = toast.querySelector('.lb-toast__message');
+      const bodyEl = toast.querySelector('.lb-toast__body');
+      const actEl = toast.querySelector('.lb-toast__action');
+      const fit = () => {
+        if (moreBtn && !toast.classList.contains('lb-toast--expanded')) {
+          moreBtn.hidden = msgEl.scrollHeight <= msgEl.clientHeight;
+        }
+        if (actEl) {
+          toast.classList.remove('lb-toast--stacked');
+          toast.classList.toggle('lb-toast--stacked', actEl.offsetTop > bodyEl.offsetTop);
+        }
+      };
+      if (moreBtn || actEl) {
+        fit();
+        if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(fit);
+      }
 
       // TIMING — a toast carrying an action holds a path to that action, so
       // it gets DOUBLE the standard reading time (10s vs 5s) and its timer
@@ -7215,10 +7482,10 @@ const LB = (() => {
     _init() {
       this.btn = document.createElement('button');
       this.btn.type = 'button';
-      this.btn.className = 'lb-input-wrap__action lb-input-wrap__action--hidden';
+      this.btn.className = 'lb-icon-btn lb-icon-btn--ghost lb-icon-btn--xs lb-input-wrap__action lb-input-wrap__action--hidden';
       this.btn.setAttribute('aria-label', 'Clear input');
       this.btn.tabIndex = -1;
-      this.btn.innerHTML = SVG_CLEAR;
+      this.btn.innerHTML = '<span class="lb-icon-btn__icon" aria-hidden="true">' + SVG_CLEAR + '</span>';
       this.wrap.appendChild(this.btn);
 
       this.input.addEventListener('input', () => this._toggle());
@@ -7271,10 +7538,11 @@ const LB = (() => {
 
       this.btn = document.createElement('button');
       this.btn.type = 'button';
-      this.btn.className = 'lb-input-wrap__action';
+      // xs ghost icon button. Unlike the clear X it stays in the Tab
+      // order, so keyboard users can check what they typed.
+      this.btn.className = 'lb-icon-btn lb-icon-btn--ghost lb-icon-btn--xs lb-input-wrap__action';
       this.btn.setAttribute('aria-label', 'Show password');
-      this.btn.tabIndex = -1;
-      this.btn.innerHTML = SVG_EYE;
+      this.btn.innerHTML = '<span class="lb-icon-btn__icon" aria-hidden="true">' + SVG_EYE + '</span>';
       this.wrap.appendChild(this.btn);
 
       this.btn.addEventListener('click', () => this.toggle());
@@ -7283,7 +7551,7 @@ const LB = (() => {
     toggle() {
       this._visible = !this._visible;
       this.input.type = this._visible ? 'text' : 'password';
-      this.btn.innerHTML = this._visible ? SVG_EYE_OFF : SVG_EYE;
+      this.btn.innerHTML = '<span class="lb-icon-btn__icon" aria-hidden="true">' + (this._visible ? SVG_EYE_OFF : SVG_EYE) + '</span>';
       this.btn.setAttribute('aria-label', this._visible ? 'Hide password' : 'Show password');
       this.input.dispatchEvent(new CustomEvent('lb-password-toggle', { bubbles: true, detail: { visible: this._visible } }));
     }
@@ -7293,6 +7561,10 @@ const LB = (() => {
 
   function initBanners() {
     document.querySelectorAll('.lb-banner .lb-banner__close').forEach((btn) => {
+      // Wired once: LB.init() may run again (docs pages, LB.observe),
+      // and a second listener would fire lb-banner-dismiss twice.
+      if (btn._lbBannerInit) return;
+      btn._lbBannerInit = true;
       btn.addEventListener('click', () => {
         const banner = btn.closest('.lb-banner');
         if (banner) {
@@ -7627,7 +7899,7 @@ const LB = (() => {
       this.name = opts.name || el.dataset.lbName || '';
       this.required = el.hasAttribute('data-lb-required');
 
-      this._build();
+      this._build(opts);
       this._bind();
       this._initForm();
     }
@@ -7654,7 +7926,7 @@ const LB = (() => {
       if (this._hidden) this._hidden.value = this.getValue().e164;
     }
 
-    _build() {
+    _build(opts = {}) {
       const el = this.el;
       const c = this.selected;
 
@@ -7671,6 +7943,9 @@ const LB = (() => {
       this.flagImg.className = 'lb-phone__flag';
       this.flagImg.src = flagUrl(c.iso);
       this.flagImg.alt = '';
+      this.flagImg.width = 20; // the CSS box (1.25rem): stops the missing-size audit warning
+      this.flagImg.height = 20;
+      this.flagImg.decoding = 'async';
       this.flagImg.setAttribute('aria-hidden', 'true');
 
       this.codeSpan = document.createElement('span');
@@ -7752,11 +8027,16 @@ const LB = (() => {
       // Assemble
       el.textContent = '';
       el.append(this.trigger, divider, this.input, this.dropdown);
+      // The 172 country rows are built on first open (_ensureOptions), so
+      // a page with a phone field carries no hidden list until someone
+      // opens it.
+    }
 
+    // Build the country rows and mount the List primitive on them, once.
+    // List delegates filter, keyboard nav, ARIA and scroll-into-view.
+    _ensureOptions() {
+      if (this._listInstance) return;
       this._renderOptions(this.countries);
-
-      // Mount the List primitive on the dropdown (after items are in place).
-      // Delegates filter, keyboard nav, ARIA, scroll-into-view to List.
       this._listInstance = new List(this.dropdown);
     }
 
@@ -7778,6 +8058,9 @@ const LB = (() => {
         flag.src = flagUrl(c.iso);
         flag.alt = '';
         flag.loading = 'lazy';
+        flag.decoding = 'async';
+        flag.width = 20; // the .lb-list__icon box (1.25rem)
+        flag.height = 20;
 
         const name = document.createElement('span');
         name.className = 'lb-list__label';
@@ -7806,6 +8089,7 @@ const LB = (() => {
       this.dropdown.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           e.preventDefault();
+          e.stopPropagation(); // only the top layer closes: a sheet or modal around it stays open
           this._close();
           this.trigger.focus();
         }
@@ -7851,8 +8135,17 @@ const LB = (() => {
 
     _openDropdown() {
       if (this._cancelExit) { this._cancelExit(); this._cancelExit = null; }
+      this._ensureOptions();
+      // Mark the current country, also after setCountry() from code.
+      this.optionsList.querySelectorAll('.lb-list__item').forEach((li) => {
+        const on = li.dataset.lbValue === this.selected.iso;
+        li.classList.toggle('lb-list__item--selected', on);
+        li.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
       this.open = true;
       this.dropdown.hidden = false;
+      if (this._unfloat) this._unfloat();
+      this._unfloat = floatList(this.el, this.dropdown, () => this._close());
       this.trigger.setAttribute('aria-expanded', 'true');
       this.chevron.classList.add('lb-phone__chevron--open');
       // Reset search via the List primitive's own filter()
@@ -7871,7 +8164,8 @@ const LB = (() => {
       this.open = false;
       this.trigger.setAttribute('aria-expanded', 'false');
       this.chevron.classList.remove('lb-phone__chevron--open');
-      this._cancelExit = playExit(this.dropdown, 'lb-phone__dropdown--leaving', () => { this._cancelExit = null; this.dropdown.hidden = true; });
+      if (this._unfloat) { this._unfloat(); this._unfloat = null; }
+      this._cancelExit = playExit(this.dropdown, 'lb-phone__dropdown--leaving', () => { this._cancelExit = null; this.dropdown.hidden = true; unfloatHide(this.dropdown); });
     }
 
     _applyCountry(country) {
@@ -7950,6 +8244,7 @@ const LB = (() => {
 
     destroy() {
       document.removeEventListener('mousedown', this._outsideHandler);
+      if (this._unfloat) { this._unfloat(); this._unfloat = null; }
       if (this._form && this._onFormReset) this._form.removeEventListener('reset', this._onFormReset);
     }
   }
@@ -7990,26 +8285,27 @@ const LB = (() => {
     /** Bind press-and-hold autorepeat to a stepper button.
         First step fires immediately on mousedown/touchstart; after a 400ms
         dwell, the value keeps stepping, accelerating from 250ms between
-        ticks down to 50ms. Stops on mouseup / touchend / pointerleave /
-        blur. Keyboard Enter/Space triggers a single step (no repeat). */
+        ticks down to 50ms (INTERACTION.holdRepeat*). Stops on mouseup /
+        touchend / pointerleave / blur. Keyboard Enter/Space triggers a
+        single step (no repeat). */
     _bindHoldStep(btn, delta) {
       let timer = null;
-      let speed = 250;
+      let speed = INTERACTION.holdRepeatStart;
 
       const stop = () => {
         if (timer) { clearTimeout(timer); timer = null; }
-        speed = 250;
+        speed = INTERACTION.holdRepeatStart;
       };
       const tick = () => {
         if (btn.disabled) { stop(); return; }
         this._stepBy(delta);
-        speed = Math.max(50, speed * 0.88);
+        speed = Math.max(INTERACTION.holdRepeatMin, speed * INTERACTION.holdRepeatAccel);
         timer = setTimeout(tick, speed);
       };
       const start = () => {
         if (btn.disabled) return;
         this._stepBy(delta);
-        timer = setTimeout(tick, 400);
+        timer = setTimeout(tick, INTERACTION.holdRepeatDelay);
       };
 
       btn.addEventListener('mousedown', (e) => { if (e.button === 0) start(); });
@@ -8178,19 +8474,21 @@ const LB = (() => {
       this._buildList();
     }
 
-    _close() {
+    _close(refocus = true) {
       this._open = false;
       this.trigger.setAttribute('aria-expanded', 'false');
       this.chevron.classList.remove('lb-multi-select-wrap__chevron--open');
+      if (this._unfloat) { this._unfloat(); this._unfloat = null; }
       if (this._list) {
         const list = this._list;
         this._list = null; this._listInstance = null;
         playExit(list, 'lb-dropdown-list--leaving', () => list.remove());
       }
-      this.trigger.focus();
+      if (refocus) this.trigger.focus();
     }
 
     _buildList() {
+      if (this._unfloat) { this._unfloat(); this._unfloat = null; }
       if (this._list) this._list.remove();
 
       // Container holds optional search + scrollable items list.
@@ -8253,6 +8551,7 @@ const LB = (() => {
       // Mount BEFORE instantiating List — constructor scans the DOM.
       const wrap = this.field.querySelector('.lb-multi-select-wrap');
       wrap.appendChild(this._list);
+      this._unfloat = floatList(wrap, this._list, () => this._close(false));
 
       this._listInstance = new List(this._list);
       this._list._lbList = this._listInstance;
@@ -8295,13 +8594,16 @@ const LB = (() => {
 
         const lead = optionLead(opt, 'lb-chip__icon');
         if (lead) chip.appendChild(lead);
-        chip.appendChild(document.createTextNode(opt.label));
+        const label = document.createElement('span');
+        label.className = 'lb-chip__label';
+        label.textContent = opt.label;
+        chip.appendChild(label);
 
         const remove = document.createElement('button');
         remove.type = 'button';
-        remove.className = 'lb-chip__remove';
+        remove.className = 'lb-icon-btn lb-icon-btn--ghost lb-icon-btn--xs lb-chip__remove';
         remove.setAttribute('aria-label', `Remove ${opt.label}`);
-        remove.innerHTML = SVG_PILL_X;
+        remove.innerHTML = '<span class="lb-icon-btn__icon" aria-hidden="true">' + SVG_PILL_X + '</span>';
         remove.addEventListener('click', (e) => {
           e.stopPropagation();
           this._removeValue(opt.value);
@@ -8346,6 +8648,7 @@ const LB = (() => {
       }
       if (e.key === 'Escape') {
         e.preventDefault();
+        e.stopPropagation(); // only the top layer closes: a sheet or modal around it stays open
         this._close();
       }
     }
@@ -8550,9 +8853,9 @@ const LB = (() => {
       // Remove button
       const remove = document.createElement('button');
       remove.type = 'button';
-      remove.className = 'lb-uploader__remove';
+      remove.className = 'lb-icon-btn lb-icon-btn--ghost lb-icon-btn--small lb-uploader__remove';
       remove.setAttribute('aria-label', `Remove ${file.name}`);
-      remove.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+      remove.innerHTML = '<span class="lb-icon-btn__icon" aria-hidden="true">' + SVG_CLOSE + '</span>';
       remove.addEventListener('click', () => this.remove(id));
 
       row.append(icon, body, progressWrap, remove);
@@ -9221,7 +9524,10 @@ const LB = (() => {
   // indeterminate), and sortable headers. Auto-sort is opt-in
   // via data-lb-sort-auto on the <table>. Sort clicks always
   // dispatch `lb-table-sort` so callers can implement their own
-  // ordering (e.g. server-side).
+  // ordering (e.g. server-side). A column sorts ascending on the
+  // first click; data-lb-sort-first="desc" on the sort button (or
+  // its <th>) makes the first click descending, for numbers and
+  // dates where biggest or newest first is the useful order.
 
   class Table {
     constructor(el, options = {}) {
@@ -9347,9 +9653,15 @@ const LB = (() => {
       const key = btn.dataset.lbSort;
       const th = btn.closest('th');
       const current = th ? th.getAttribute('aria-sort') : 'none';
+      // Cycle: none -> first -> other -> none. First is ascending
+      // unless the column asks for descending.
+      const firstAttr = btn.getAttribute('data-lb-sort-first')
+        || (th && th.getAttribute('data-lb-sort-first'));
+      const first = firstAttr === 'desc' ? 'descending' : 'ascending';
+      const second = first === 'ascending' ? 'descending' : 'ascending';
       const next = !current || current === 'none'
-        ? 'ascending'
-        : current === 'ascending' ? 'descending' : 'none';
+        ? first
+        : current === first ? second : 'none';
 
       // Clear other columns' sort state
       this.sortButtons.forEach((other) => {
@@ -9461,7 +9773,7 @@ const LB = (() => {
   // non-drag alternative WCAG 2.5.7 requires (keyboard alone doesn't
   // satisfy it). Dispatches `lb-table-resize` {index, width} on the host.
   const TABLE_RESIZE_MIN = 48; // px — keeps a column grabbable
-  const TABLE_RESIZE_STEP = 8; // px per arrow-key press
+  const TABLE_RESIZE_STEP = INTERACTION.columnResizeStep; // px per arrow-key press
 
   function initTableResize(root = document) {
     root.querySelectorAll('[data-lb-table-resize]').forEach((host) => {
@@ -9625,7 +9937,16 @@ const LB = (() => {
       if (_registered.some((r) => r.selector === sel || (name && r.name === name))) return;
       console.warn(`letbe-ds: found ${sel} but its controller is not loaded — include js/components/${file} after lb.js.`);
     });
+    // Retired class names have no CSS left, so the markup renders bare
+    // without an error. Name the replacement once, at the same moment.
+    _RETIRED_CLASSES.forEach(([sel, use]) => {
+      if (document.querySelector(sel)) console.warn(`letbe-ds: ${sel} was retired and has no styles — use ${use}.`);
+    });
   }
+  const _RETIRED_CLASSES = [
+    ['.lb-textarea', '<textarea class="lb-input lb-input--multiline"> (see the Input page)'],
+    ['.lb-textarea-field', '.lb-field around the multiline input'],
+  ];
   if (typeof window !== 'undefined') {
     if (document.readyState === 'complete') _warnMissingModules();
     else window.addEventListener('load', _warnMissingModules);
@@ -9953,6 +10274,7 @@ const LB = (() => {
     // Timeline — extracted to js/components/lb-timeline.js (self-registers)
     pointerDrag,
     edgeAutoScroll,
+    interaction: INTERACTION,
     fmtTime,
     Pagination,
     DatePicker,
