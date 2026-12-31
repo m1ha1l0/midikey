@@ -33,13 +33,13 @@
 
 For **Ubuntu 24.04** and systems based on it, like Kubuntu, TUXEDO OS and Linux Mint 22.
 
-1. Download `midikey_1.1.2_all.deb` from the [latest release](https://github.com/m1ha1l0/midikey/releases/latest), or in a terminal:
+1. Download `midikey_1.1.3_all.deb` from the [latest release](https://github.com/m1ha1l0/midikey/releases/latest), or in a terminal:
    ```sh
-   wget https://github.com/m1ha1l0/midikey/releases/download/v1.1.2/midikey_1.1.2_all.deb
+   wget https://github.com/m1ha1l0/midikey/releases/download/v1.1.3/midikey_1.1.3_all.deb
    ```
 2. Install it from the folder you downloaded it to:
    ```sh
-   sudo apt install ./midikey_1.1.2_all.deb
+   sudo apt install ./midikey_1.1.3_all.deb
    ```
    apt downloads what midikey needs (PyQt6 with WebEngine, python3-rtmidi, FluidSynth and the General MIDI sounds), so the computer needs internet during the install.
 3. Open midikey from the app menu under **Multimedia**, or run `midikey` in a terminal.
@@ -120,4 +120,4 @@ Python 3 and PyQt6, with every dependency from Ubuntu's own packages and nothing
 
 ## License
 
-[MIT](LICENSE). The bundled letbe-ds code (`midikey/ui/letbe-ds@1.28.1/`) is also MIT and keeps its own `LICENSE`. All 4 bundled fonts are under the SIL Open Font License 1.1, each with its licence file next to it: Inter and Roboto Mono from letbe-ds in `midikey/ui/letbe-ds@1.28.1/assets/fonts/`, and Nunito and Baloo 2 from midikey's theme in `midikey/ui/theme/fonts/`. The General MIDI sounds come from Ubuntu's `fluid-soundfont-gm` package and are not part of this repository.
+[MIT](LICENSE). The bundled letbe-ds code (`midikey/ui/letbe-ds@1.28.1/`) is also MIT and keeps its own `LICENSE`. All 4 bundled fonts are under the SIL Open Font License 1.1, each with its licence file next to it: Inter and Roboto Mono from letbe-ds in `midikey/ui/letbe-ds@1.28.1/assets/fonts/`, and Nunito and Baloo 2 from midikey's theme in `midikey/ui/theme/fonts/`. The bundled icons are from Lucide, Simple Icons and Bootstrap Icons, with their licences in `midikey/ui/letbe-ds@1.28.1/assets/icons/` and `THIRD-PARTY-LICENSES.md` in the letbe-ds folder. The General MIDI sounds come from Ubuntu's `fluid-soundfont-gm` package and are not part of this repository.
