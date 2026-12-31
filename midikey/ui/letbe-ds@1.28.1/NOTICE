@@ -13,6 +13,9 @@ It does NOT cover:
    identify letbe.design and are not licensed for use in derived projects.
    Fork the code freely; ship it under your own name.
 
-2. **Third-party assets** — icons and flags carry their own (permissive)
-   licenses, unchanged: see THIRD-PARTY-LICENSES.md. Keep the LICENSE.txt
-   files inside `assets/icons/` and `assets/flags/` intact when vendoring.
+2. **Third-party assets** — icons, flags and fonts carry their own
+   licenses, unchanged: see THIRD-PARTY-LICENSES.md. The fonts in
+   `assets/fonts/` (Inter and Roboto Mono) are under the SIL Open Font
+   License 1.1, not MIT. Keep the LICENSE.txt files inside `assets/icons/`
+   and `assets/flags/`, and the OFL-*.txt files inside `assets/fonts/`,
+   intact when vendoring.
