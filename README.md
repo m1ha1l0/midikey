@@ -120,4 +120,4 @@ Python 3 and PyQt6, with every dependency from Ubuntu's own packages and nothing
 
 ## License
 
-[MIT](LICENSE). The bundled letbe-ds (`midikey/ui/letbe-ds@1.28.1/`) is also MIT and keeps its own `LICENSE`. The bundled Nunito and Baloo 2 fonts are under the SIL Open Font License 1.1, see `midikey/ui/theme/fonts/`. The General MIDI sounds come from Ubuntu's `fluid-soundfont-gm` package and are not part of this repository.
+[MIT](LICENSE). The bundled letbe-ds code (`midikey/ui/letbe-ds@1.28.1/`) is also MIT and keeps its own `LICENSE`. All 4 bundled fonts are under the SIL Open Font License 1.1, each with its licence file next to it: Inter and Roboto Mono from letbe-ds in `midikey/ui/letbe-ds@1.28.1/assets/fonts/`, and Nunito and Baloo 2 from midikey's theme in `midikey/ui/theme/fonts/`. The General MIDI sounds come from Ubuntu's `fluid-soundfont-gm` package and are not part of this repository.
